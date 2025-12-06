@@ -1,0 +1,8 @@
+Key,Type,Size,Required,Default,NULL,Array
+usuarioId,String,255,TRUE,,FALSE,FALSE
+productos,String,5000,TRUE,,FALSE,FALSE
+total,Double,,TRUE,0.0,FALSE,FALSE
+metodoPago,String,50,TRUE,,FALSE,FALSE
+estado,String,50,TRUE,reservado,FALSE,FALSE
+fechaCreacion,String,255,TRUE,,FALSE,FALSE
+
