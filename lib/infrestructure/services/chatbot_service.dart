@@ -49,7 +49,8 @@ class ChatbotService {
         options: Options(
           headers: {'Content-Type': 'application/json'},
           validateStatus: (status) => status! < 600,
-          receiveTimeout: const Duration(seconds: 60),
+          // Aumentado a 90 segundos para dar tiempo al servidor de "despertar" (plan gratuito)
+          receiveTimeout: const Duration(seconds: 90),
           sendTimeout: const Duration(seconds: 30),
         ),
       );
@@ -85,7 +86,8 @@ class ChatbotService {
     } on DioException catch (e) {
       if (e.type == DioExceptionType.connectionTimeout ||
           e.type == DioExceptionType.receiveTimeout) {
-        return 'Tiempo de espera agotado. Verifica tu conexión.';
+        // Mensaje más específico para el plan gratuito de Render
+        return 'El servidor está tardando en responder. Si es la primera petición, puede tardar ~50 segundos (servidor "dormido"). Por favor, intenta de nuevo.';
       }
       
       if (e.type == DioExceptionType.connectionError) {
