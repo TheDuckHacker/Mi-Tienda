@@ -53,6 +53,10 @@ server/.env
 server/.env.local
 server/.env.production
 
+# Archivos de configuración con API keys (si los creas localmente)
+lib/config/gemini_config.local.dart
+lib/config/appwrite_config.local.dart
+
 # Node modules
 server/node_modules/
 node_modules/
