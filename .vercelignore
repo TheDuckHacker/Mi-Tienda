@@ -1,0 +1,60 @@
+# Archivos y carpetas a ignorar en el despliegue de Vercel
+
+# Build artifacts
+build/
+.dart_tool/
+*.dill
+*.dill.track.dill
+
+# Node modules (si hay)
+node_modules/
+server/node_modules/
+
+# Archivos grandes
+*.apk
+*.aab
+*.ipa
+*.app
+
+# Archivos temporales
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# Archivos de desarrollo
+.vscode/
+.idea/
+*.iml
+
+# Archivos de sistema
+.DS_Store
+Thumbs.db
+
+# Archivos de configuración local
+*.local
+.env.local
+.env.production.local
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Archivos de Android/iOS
+android/
+ios/
+linux/
+macos/
+windows/
+
+# Archivos de test
+test/
+*.test.dart
+
+# Archivos de documentación grandes
+*.md
+!README.md
+

@@ -1,8 +1,8 @@
 {
-  "buildCommand": "flutter build web --release --base-href /",
+  "buildCommand": "bash build.sh",
   "outputDirectory": "build/web",
   "framework": null,
-  "installCommand": "flutter pub get",
+  "installCommand": "echo 'Flutter will be installed during build'",
   "devCommand": "flutter run -d chrome",
   "rewrites": [
     {
