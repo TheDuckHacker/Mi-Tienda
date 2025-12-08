@@ -32,7 +32,7 @@ class AppwritePedidosService {
 
   static Future<List<Pedido>> obtenerPedidos({int maxReintentos = 3}) async {
     int intentos = 0;
-    
+
     while (intentos < maxReintentos) {
       try {
         final response = await AppwriteService.databases.listDocuments(
@@ -50,41 +50,48 @@ class AppwritePedidosService {
         if (e.code == 404) {
           return [];
         }
-        
+
         // Si es un error de conexión y aún hay reintentos disponibles
         final errorMessage = e.message?.toLowerCase() ?? '';
-        final esErrorConexion = errorMessage.contains('connection') ||
+        final esErrorConexion =
+            errorMessage.contains('connection') ||
             errorMessage.contains('closed') ||
             errorMessage.contains('timeout') ||
-            errorMessage.contains('network');
-        
+            errorMessage.contains('network') ||
+            errorMessage.contains('failed to fetch') ||
+            errorMessage.contains('cors') ||
+            errorMessage.contains('clientexception');
+
         if (esErrorConexion && intentos < maxReintentos - 1) {
           intentos++;
           await Future.delayed(Duration(milliseconds: 1000 * intentos));
           continue;
         }
-        
+
         throw Exception('Error obteniendo pedidos: ${e.message}');
       } catch (e) {
         final errorString = e.toString().toLowerCase();
-        final esErrorConexion = errorString.contains('connection') ||
+        final esErrorConexion =
+            errorString.contains('connection') ||
             errorString.contains('closed') ||
             errorString.contains('timeout') ||
             errorString.contains('network') ||
             errorString.contains('clientexception');
-        
+
         // Si es un error de conexión y aún hay reintentos disponibles
         if (esErrorConexion && intentos < maxReintentos - 1) {
           intentos++;
           await Future.delayed(Duration(milliseconds: 1000 * intentos));
           continue;
         }
-        
+
         throw Exception('Error obteniendo pedidos: $e');
       }
     }
-    
-    throw Exception('Error obteniendo pedidos: No se pudo conectar después de $maxReintentos intentos');
+
+    throw Exception(
+      'Error obteniendo pedidos: No se pudo conectar después de $maxReintentos intentos',
+    );
   }
 
   static Future<List<Pedido>> obtenerPedidosCliente(String clienteId) async {
