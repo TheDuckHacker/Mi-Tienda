@@ -13,7 +13,7 @@ class Carrito extends _$Carrito {
     final index = state.indexWhere((item) => item.producto.id == producto.id);
 
     if (index != -1) {
-      // Si el producto ya está en el carrito, aumentar cantidad
+
       final item = state[index];
       if (item.cantidad + cantidad <= producto.stock) {
         state = [
@@ -23,7 +23,7 @@ class Carrito extends _$Carrito {
         ];
       }
     } else {
-      // Agregar nuevo producto al carrito
+
       if (cantidad <= producto.stock) {
         state = [...state, CarritoItem(producto: producto, cantidad: cantidad)];
       }

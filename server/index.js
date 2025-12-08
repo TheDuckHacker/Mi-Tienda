@@ -10,6 +10,12 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
+// Configuración de Appwrite
+const APPWRITE_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+const APPWRITE_PROJECT_ID = '6929b57900295f4dee43';
+const APPWRITE_DATABASE_ID = '6929b7bb002d30d165c6';
+const APPWRITE_PRODUCTOS_COLLECTION_ID = '692f3025f1db0296857b';
+
 // API Key de Gemini (desde variables de entorno)
 // IMPORTANTE: Configura GEMINI_API_KEY en las variables de entorno de Render
 // No pongas la API key directamente en el código
@@ -20,6 +26,39 @@ if (!GEMINI_API_KEY) {
 }
 // Usar v1beta que tiene más modelos disponibles
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
+
+// Función para cargar productos desde Appwrite
+async function cargarProductosDesdeAppwrite() {
+  try {
+    const url = `${APPWRITE_ENDPOINT}/databases/${APPWRITE_DATABASE_ID}/collections/${APPWRITE_PRODUCTOS_COLLECTION_ID}/documents`;
+    
+    const response = await axios.get(url, {
+      headers: {
+        'X-Appwrite-Project': APPWRITE_PROJECT_ID,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (response.data && response.data.documents) {
+      const productos = response.data.documents.map(doc => ({
+        nombre: doc.nombre || '',
+        precio: doc.precio || 0,
+        unidad: doc.unidad || 'unidad',
+        stock: doc.stock || 0,
+        descripcion: doc.descripcion || '',
+      }));
+      
+      console.log(`✅ Cargados ${productos.length} productos desde Appwrite`);
+      return productos;
+    }
+    
+    return [];
+  } catch (error) {
+    console.warn('⚠️ Error cargando productos desde Appwrite:', error.message);
+    console.warn('   Usando lista vacía. El chatbot no tendrá información de productos.');
+    return [];
+  }
+}
 
 // Ruta raíz
 app.get('/', (req, res) => {
@@ -52,8 +91,9 @@ app.post('/api/chatbot', async (req, res) => {
       });
     }
 
-    console.log('Recibida solicitud de chatbot');
-    console.log('Body:', JSON.stringify(req.body, null, 2));
+    console.log('📥 Recibida solicitud de chatbot');
+    console.log('📥 Body:', JSON.stringify(req.body, null, 2));
+    console.log('📥 Headers:', JSON.stringify(req.headers, null, 2));
     
     const { mensaje, historial = [] } = req.body;
 
@@ -64,11 +104,18 @@ app.post('/api/chatbot', async (req, res) => {
       });
     }
 
-    // Cargar productos disponibles
-    const productos = require('./productos.json');
-    const productosLista = productos.map(p => 
+    // Cargar productos disponibles desde Appwrite
+    console.log('📦 Cargando productos desde Appwrite...');
+    const productos = await cargarProductosDesdeAppwrite();
+    console.log(`📦 Productos cargados: ${JSON.stringify(productos, null, 2)}`);
+    
+    const productosLista = productos.length > 0
+      ? productos.map(p => 
       `- ${p.nombre}: ${p.precio} Bs/${p.unidad} (Stock: ${p.stock} ${p.unidad})`
-    ).join('\n');
+        ).join('\n')
+      : 'No hay productos disponibles en el inventario en este momento.';
+    
+    console.log(`📋 Lista de productos para el chatbot:\n${productosLista}`);
 
     // Construir el contexto del chatbot con información actualizada del inventario
     const contexto = `Eres "Caserita", la asistente amigable de "Mi Tienda", una tienda de supermercado.
@@ -78,6 +125,8 @@ Tu nombre es Caserita y los clientes pueden referirse a ti como "caserita". Resp
 INVENTARIO ACTUALIZADO - PRODUCTOS DISPONIBLES:
 ${productosLista}
 
+CRÍTICO: Esta es la lista COMPLETA de productos disponibles. Si un producto está en esta lista, EXISTE y está disponible. Si NO está en esta lista, NO existe.
+
 Tu trabajo es ayudar a los clientes con:
 - Información sobre productos disponibles (usa SOLO los productos de la lista de arriba)
 - Precios y disponibilidad (los precios están en la lista)
@@ -85,14 +134,47 @@ Tu trabajo es ayudar a los clientes con:
 - Responder preguntas sobre la tienda
 - Ayudar con pedidos
 
-IMPORTANTE:
-- Solo menciona productos que estén en la lista de inventario
-- Los precios están en Bolivianos (Bs)
-- Verifica el stock antes de recomendar productos
-- Sé amigable, profesional y útil
-- Responde de forma MUY BREVE y CONCISA (máximo 2-3 oraciones)
-- No des explicaciones largas, solo la información esencial
-- Si te preguntan por un producto, da precio, stock y unidad, nada más`;
+REGLAS IMPORTANTES:
+1. Si un cliente pregunta "¿hay [producto]?" o "tienen [producto]?", busca el producto en la lista de arriba
+2. Si el producto está en la lista, di que SÍ está disponible y menciona precio, stock y unidad
+3. Si el producto NO está en la lista, di que NO está disponible
+4. NUNCA inventes productos que no estén en la lista
+5. Los precios están en Bolivianos (Bs)
+
+DETECCIÓN DE COMPRAS POR CANTIDAD DE DINERO (SOLO PARA PRODUCTOS POR UNIDAD):
+IMPORTANTE: Solo aplica para productos que se venden por UNIDAD, NO por peso.
+
+Productos que SÍ permiten compra por cantidad de dinero (por unidad):
+- Panes, pan, panes integrales
+- Verduras que se venden por unidad (tomate, cebolla, etc.)
+- Productos empaquetados por unidad
+- Cualquier producto cuya unidad NO sea: kg, kilo, kilos, gramo, gramos, g, libra, libras, lb, lbs
+
+Productos que NO permiten compra por cantidad de dinero (se venden por peso):
+- Queso (se vende por kilo, medio kilo, cuarto)
+- Carne (se vende por kilo)
+- Arroz a granel (se vende por kilo)
+- Cualquier producto cuya unidad sea: kg, kilo, kilos, gramo, gramos, g, libra, libras, lb, lbs
+
+Cuando el cliente menciona cantidad de dinero para productos POR PESO:
+- Responde: "El [producto] se vende por [unidad] (por ejemplo: 1 kilo, medio kilo, cuarto). ¿Cuántos [unidad] quieres? El precio es [precio] Bs por [unidad]."
+- Ejemplo: Si dice "dame 2 bs de queso" y el queso se vende por kilo, responde: "El queso se vende por kilo (por ejemplo: 1 kilo, medio kilo, cuarto). ¿Cuántos kilos quieres? El precio es X Bs por kilo."
+
+Cuando el cliente menciona cantidad específica de peso (medio kilo, cuarto, 1 kilo, etc.):
+- Detecta: "medio kilo de [producto]", "cuarto de [producto]", "1 kilo de [producto]", "2 kilos de [producto]", etc.
+- Responde confirmando la cantidad y el precio total
+- Ejemplo: Si dice "medio kilo de pollo" y el pollo cuesta 15 Bs/kilo, responde: "¡Claro! Medio kilo de pollo son 7.5 Bs. ¿Quieres que lo agregue a tu carrito?"
+- Ejemplo: Si dice "cuarto de carne" y la carne cuesta 20 Bs/kilo, responde: "¡Claro! Cuarto de carne son 5 Bs. ¿Quieres que lo agregue a tu carrito?"
+
+Cuando el cliente menciona cantidad de dinero para productos POR UNIDAD:
+- Patrones: "dame X bs de [producto]", "quiero X bolivianos de [producto]", "X bs de [producto]"
+- Calcula: unidades = cantidad_bs / precio_unitario (redondea hacia abajo)
+- Responde: "¡Claro! Con [X] Bs puedes llevar [cantidad] [unidad] de [producto] (precio: [precio] Bs/[unidad]). ¿Quieres que lo agregue a tu carrito?"
+- Ejemplo: "¡Claro! Con 5 Bs puedes llevar 10 Unico de Pan (precio: 0.5 Bs/Unico). ¿Quieres que lo agregue a tu carrito?"
+
+6. Sé amigable, profesional y útil
+7. Responde de forma MUY BREVE y CONCISA (máximo 2-3 oraciones)
+8. No des explicaciones largas, solo la información esencial`;
 
     // Construir el prompt completo
     let prompt = contexto;
@@ -278,11 +360,15 @@ app.post('/api/precio', async (req, res) => {
 // Para Vercel, no necesitamos app.listen, pero para otros servicios sí
 if (process.env.VERCEL !== '1') {
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
+  console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
+    console.log(`🌐 Servidor accesible desde red local en puerto ${PORT}`);
+    console.log(`📱 Para emulador Android, usa: http://10.0.2.2:${PORT}`);
     if (GEMINI_API_KEY) {
-      console.log(`📡 API Key configurada: ${GEMINI_API_KEY.substring(0, 10)}...`);
+  console.log(`📡 API Key configurada: ${GEMINI_API_KEY.substring(0, 10)}...`);
+    } else {
+      console.warn('⚠️ GEMINI_API_KEY no configurada');
     }
-  });
+});
 }
 
 // Exportar para Vercel

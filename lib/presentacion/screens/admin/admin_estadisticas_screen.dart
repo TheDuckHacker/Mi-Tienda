@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../../config/theme.dart';
 import '../../../config/models/pedido.dart';
 import '../../../infrestructure/services/appwrite_service.dart';
@@ -65,9 +66,7 @@ class _AdminEstadisticasScreenState
             ),
           ),
         ),
-        body: const Center(
-          child: CircularProgressIndicator(),
-        ),
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
@@ -94,7 +93,62 @@ class _AdminEstadisticasScreenState
         ),
         iconTheme: const IconThemeData(color: AppTheme.textDark),
         actions: [
-          // Selector de período
+          IconButton(
+            icon: const Icon(
+              Icons.file_download_rounded,
+              color: AppTheme.textDark,
+            ),
+            onPressed: () => _exportarExtracto(context),
+            tooltip: 'Exportar Extracto',
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(
+              Icons.delete_sweep_rounded,
+              color: AppTheme.textDark,
+            ),
+            tooltip: 'Eliminar registros',
+            onSelected: (value) async {
+              if (value == 'eliminar_todos_pedidos') {
+                await _mostrarDialogoEliminarTodosLosPedidos(context);
+              } else if (value == 'eliminar_pedidos_completados') {
+                await _mostrarDialogoEliminarPedidosCompletados(context);
+              } else if (value == 'eliminar_pedidos_cancelados') {
+                await _mostrarDialogoEliminarPedidosCancelados(context);
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'eliminar_todos_pedidos',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_sweep_rounded, size: 20),
+                    SizedBox(width: 8),
+                    Text('Eliminar todos los pedidos'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'eliminar_pedidos_completados',
+                child: Row(
+                  children: [
+                    Icon(Icons.check_circle_outline, size: 20),
+                    SizedBox(width: 8),
+                    Text('Eliminar pedidos completados'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'eliminar_pedidos_cancelados',
+                child: Row(
+                  children: [
+                    Icon(Icons.cancel_outlined, size: 20),
+                    SizedBox(width: 8),
+                    Text('Eliminar pedidos cancelados'),
+                  ],
+                ),
+              ),
+            ],
+          ),
           PopupMenuButton<String>(
             icon: const Icon(
               Icons.filter_list_rounded,
@@ -181,7 +235,6 @@ class _AdminEstadisticasScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Selector de período visual
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
@@ -230,7 +283,6 @@ class _AdminEstadisticasScreenState
                   ),
                   const SizedBox(height: 20),
 
-                  // Tarjetas de resumen
                   Row(
                     children: [
                       Expanded(
@@ -298,7 +350,6 @@ class _AdminEstadisticasScreenState
                   ),
                   const SizedBox(height: 24),
 
-                  // Gráfico de ventas según período
                   _buildVentasPorPeriodo(
                     estadisticas['ventasPorPeriodo'] as Map<String, double>? ??
                         {},
@@ -306,15 +357,14 @@ class _AdminEstadisticasScreenState
                   ),
                   const SizedBox(height: 24),
 
-                  // Métodos de pago
                   _buildMetodosPago(
                     estadisticas['metodosPago'] as Map<String, int>? ?? {},
                   ),
                   const SizedBox(height: 24),
 
-                  // Resumen de ventas por método de pago
                   _buildVentasPorMetodoPago(
-                    estadisticas['ventasPorMetodoPago'] as Map<String, double>? ??
+                    estadisticas['ventasPorMetodoPago']
+                            as Map<String, double>? ??
                         {},
                   ),
                 ],
@@ -342,7 +392,6 @@ class _AdminEstadisticasScreenState
     final ahora = DateTime.now();
     List<String> periodos = [];
 
-    // Generar períodos según la selección
     if (periodo == 'Día') {
       periodos = List.generate(7, (i) {
         final fecha = ahora.subtract(Duration(days: i));
@@ -361,8 +410,18 @@ class _AdminEstadisticasScreenState
           return DateFormat('MMM yyyy', 'es').format(fecha);
         } catch (e) {
           final meses = [
-            'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
-            'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic',
+            'Ene',
+            'Feb',
+            'Mar',
+            'Abr',
+            'May',
+            'Jun',
+            'Jul',
+            'Ago',
+            'Sep',
+            'Oct',
+            'Nov',
+            'Dic',
           ];
           return '${meses[fecha.month - 1]} ${fecha.year}';
         }
@@ -388,7 +447,6 @@ class _AdminEstadisticasScreenState
         cancelados++;
       }
 
-      // Métodos de pago
       if (metodoPago == MetodoPago.efectivo) {
         metodosPago['efectivo'] = (metodosPago['efectivo'] ?? 0) + 1;
         if (estado == EstadoPedido.completado) {
@@ -402,7 +460,6 @@ class _AdminEstadisticasScreenState
         }
       }
 
-      // Ventas por período
       try {
         final fecha = pedido.fechaCreacion;
         String periodoKey = '';
@@ -418,8 +475,18 @@ class _AdminEstadisticasScreenState
             periodoKey = DateFormat('MMM yyyy', 'es').format(fecha);
           } catch (e) {
             final meses = [
-              'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
-              'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic',
+              'Ene',
+              'Feb',
+              'Mar',
+              'Abr',
+              'May',
+              'Jun',
+              'Jul',
+              'Ago',
+              'Sep',
+              'Oct',
+              'Nov',
+              'Dic',
             ];
             periodoKey = '${meses[fecha.month - 1]} ${fecha.year}';
           }
@@ -435,7 +502,9 @@ class _AdminEstadisticasScreenState
       }
     }
 
-    final promedioVenta = completados > 0 ? ventasCompletadas / completados : 0.0;
+    final promedioVenta = completados > 0
+        ? ventasCompletadas / completados
+        : 0.0;
 
     return {
       'totalVentas': totalVentas,
@@ -789,5 +858,287 @@ class _AdminEstadisticasScreenState
         ),
       ],
     );
+  }
+
+  Future<void> _exportarExtracto(BuildContext context) async {
+    try {
+      final pedidos = await AppwritePedidosService.obtenerPedidos();
+      final estadisticas = _calcularEstadisticas(pedidos, _periodoSeleccionado);
+      final fecha = DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now());
+
+      final extracto = StringBuffer();
+      extracto.writeln('═══════════════════════════════════════');
+      extracto.writeln('     EXTRACTO DE ESTADÍSTICAS');
+      extracto.writeln('     Mi Tienda - La Tienda El Jichi');
+      extracto.writeln('═══════════════════════════════════════');
+      extracto.writeln('');
+      extracto.writeln('Fecha de Generación: $fecha');
+      extracto.writeln('Período: $_periodoSeleccionado');
+      extracto.writeln('');
+      extracto.writeln('───────────────────────────────────────');
+      extracto.writeln('RESUMEN GENERAL');
+      extracto.writeln('───────────────────────────────────────');
+      extracto.writeln(
+        'Total de Ventas: Bs. ${estadisticas['totalVentas']?.toStringAsFixed(2) ?? '0.00'}',
+      );
+      extracto.writeln(
+        'Total de Pedidos: ${estadisticas['totalPedidos'] ?? 0}',
+      );
+      extracto.writeln(
+        'Pedidos Completados: ${estadisticas['completados'] ?? 0}',
+      );
+      extracto.writeln(
+        'Pedidos Reservados: ${estadisticas['reservados'] ?? 0}',
+      );
+      extracto.writeln(
+        'Pedidos Cancelados: ${estadisticas['cancelados'] ?? 0}',
+      );
+      extracto.writeln(
+        'Promedio por Venta: Bs. ${estadisticas['promedioVenta']?.toStringAsFixed(2) ?? '0.00'}',
+      );
+      extracto.writeln('');
+      extracto.writeln('───────────────────────────────────────');
+      extracto.writeln('VENTAS POR MÉTODO DE PAGO');
+      extracto.writeln('───────────────────────────────────────');
+      final ventasPorMetodo =
+          estadisticas['ventasPorMetodoPago'] as Map<String, double>? ?? {};
+      extracto.writeln(
+        'Efectivo: Bs. ${ventasPorMetodo['efectivo']?.toStringAsFixed(2) ?? '0.00'}',
+      );
+      extracto.writeln(
+        'QR: Bs. ${ventasPorMetodo['qr']?.toStringAsFixed(2) ?? '0.00'}',
+      );
+      extracto.writeln('');
+      extracto.writeln('───────────────────────────────────────');
+      extracto.writeln('VENTAS POR PERÍODO');
+      extracto.writeln('───────────────────────────────────────');
+      final ventasPorPeriodo =
+          estadisticas['ventasPorPeriodo'] as Map<String, double>? ?? {};
+      double totalPeriodo = 0.0;
+      ventasPorPeriodo.forEach((periodo, monto) {
+        extracto.writeln('$periodo: Bs. ${monto.toStringAsFixed(2)}');
+        totalPeriodo += monto;
+      });
+      extracto.writeln('');
+      extracto.writeln(
+        'TOTAL DEL PERÍODO: Bs. ${totalPeriodo.toStringAsFixed(2)}',
+      );
+      extracto.writeln('');
+
+      final estadisticasDia = _calcularEstadisticas(pedidos, 'Día');
+      final estadisticasSemana = _calcularEstadisticas(pedidos, 'Semana');
+      final estadisticasMes = _calcularEstadisticas(pedidos, 'Mes');
+
+      final ventasPorDia =
+          estadisticasDia['ventasPorPeriodo'] as Map<String, double>? ?? {};
+      final ventasPorSemana =
+          estadisticasSemana['ventasPorPeriodo'] as Map<String, double>? ?? {};
+      final ventasPorMes =
+          estadisticasMes['ventasPorPeriodo'] as Map<String, double>? ?? {};
+
+      double totalDia = ventasPorDia.values.fold(
+        0.0,
+        (sum, monto) => sum + monto,
+      );
+      double totalSemana = ventasPorSemana.values.fold(
+        0.0,
+        (sum, monto) => sum + monto,
+      );
+      double totalMes = ventasPorMes.values.fold(
+        0.0,
+        (sum, monto) => sum + monto,
+      );
+
+      extracto.writeln('───────────────────────────────────────');
+      extracto.writeln('TOTALES POR PERÍODO');
+      extracto.writeln('───────────────────────────────────────');
+      extracto.writeln('Total por Día: Bs. ${totalDia.toStringAsFixed(2)}');
+      extracto.writeln(
+        'Total por Semana: Bs. ${totalSemana.toStringAsFixed(2)}',
+      );
+      extracto.writeln('Total por Mes: Bs. ${totalMes.toStringAsFixed(2)}');
+      extracto.writeln('');
+      extracto.writeln('═══════════════════════════════════════');
+
+      await Share.share(
+        extracto.toString(),
+        subject: 'Extracto de Estadísticas - $fecha',
+      );
+
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Extracto exportado correctamente'),
+            backgroundColor: AppTheme.greenSuccess,
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al exportar extracto: $e'),
+            backgroundColor: AppTheme.darkRed,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _mostrarDialogoEliminarTodosLosPedidos(
+    BuildContext context,
+  ) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Eliminar todos los pedidos?'),
+        content: const Text(
+          'Esta acción eliminará TODOS los pedidos (reservados, completados y cancelados). Esto reiniciará todas las estadísticas. Esta acción no se puede deshacer. ¿Estás seguro?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: AppTheme.darkRed,
+            ),
+            child: const Text('Eliminar todos'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmar == true && context.mounted) {
+      try {
+        await AppwritePedidosService.eliminarTodosLosPedidos();
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Todos los pedidos han sido eliminados'),
+              backgroundColor: AppTheme.greenSuccess,
+            ),
+          );
+          setState(() {});
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error al eliminar pedidos: $e'),
+              backgroundColor: AppTheme.darkRed,
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> _mostrarDialogoEliminarPedidosCompletados(
+    BuildContext context,
+  ) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Eliminar pedidos completados?'),
+        content: const Text(
+          'Esta acción eliminará todos los pedidos completados. Esto afectará las estadísticas de ventas. Esta acción no se puede deshacer. ¿Estás seguro?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: AppTheme.darkRed,
+            ),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmar == true && context.mounted) {
+      try {
+        await AppwritePedidosService.eliminarPedidosPorEstado(
+          EstadoPedido.completado,
+        );
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Pedidos completados eliminados'),
+              backgroundColor: AppTheme.greenSuccess,
+            ),
+          );
+          setState(() {});
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error al eliminar pedidos: $e'),
+              backgroundColor: AppTheme.darkRed,
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> _mostrarDialogoEliminarPedidosCancelados(
+    BuildContext context,
+  ) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Eliminar pedidos cancelados?'),
+        content: const Text(
+          'Esta acción eliminará todos los pedidos cancelados. Esta acción no se puede deshacer. ¿Estás seguro?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: AppTheme.darkRed,
+            ),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmar == true && context.mounted) {
+      try {
+        await AppwritePedidosService.eliminarPedidosPorEstado(
+          EstadoPedido.cancelado,
+        );
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Pedidos cancelados eliminados'),
+              backgroundColor: AppTheme.greenSuccess,
+            ),
+          );
+          setState(() {});
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error al eliminar pedidos: $e'),
+              backgroundColor: AppTheme.darkRed,
+            ),
+          );
+        }
+      }
+    }
   }
 }

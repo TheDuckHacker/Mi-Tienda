@@ -3,13 +3,11 @@ import 'appwrite_service.dart';
 import '../../config/appwrite_config.dart';
 import '../../config/models/pedido.dart';
 
-/// Servicio para gestionar pedidos en Appwrite
 class AppwritePedidosService {
-  /// Crear un nuevo pedido
   static Future<Pedido> crearPedido(Pedido pedido) async {
     try {
       final pedidoJson = pedido.toJson();
-      pedidoJson.remove('id'); // Appwrite genera el ID
+      pedidoJson.remove('id');
 
       final response = await AppwriteService.databases.createDocument(
         databaseId: AppwriteConfig.databaseId,
@@ -32,38 +30,67 @@ class AppwritePedidosService {
     }
   }
 
-  /// Obtener todos los pedidos
-  static Future<List<Pedido>> obtenerPedidos() async {
-    try {
-      final response = await AppwriteService.databases.listDocuments(
-        databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.pedidosCollectionId,
-        queries: [Query.orderDesc('fechaCreacion')],
-      );
+  static Future<List<Pedido>> obtenerPedidos({int maxReintentos = 3}) async {
+    int intentos = 0;
+    
+    while (intentos < maxReintentos) {
+      try {
+        final response = await AppwriteService.databases.listDocuments(
+          databaseId: AppwriteConfig.databaseId,
+          collectionId: AppwriteConfig.pedidosCollectionId,
+          queries: [Query.orderDesc('fechaCreacion')],
+        );
 
-      return response.documents.map((doc) {
-        final data = Map<String, dynamic>.from(doc.data);
-        data['id'] = doc.$id;
-        return Pedido.fromJson(data);
-      }).toList();
-    } on AppwriteException catch (e) {
-      if (e.code == 404) {
-        return [];
+        return response.documents.map((doc) {
+          final data = Map<String, dynamic>.from(doc.data);
+          data['id'] = doc.$id;
+          return Pedido.fromJson(data);
+        }).toList();
+      } on AppwriteException catch (e) {
+        if (e.code == 404) {
+          return [];
+        }
+        
+        // Si es un error de conexión y aún hay reintentos disponibles
+        final errorMessage = e.message?.toLowerCase() ?? '';
+        final esErrorConexion = errorMessage.contains('connection') ||
+            errorMessage.contains('closed') ||
+            errorMessage.contains('timeout') ||
+            errorMessage.contains('network');
+        
+        if (esErrorConexion && intentos < maxReintentos - 1) {
+          intentos++;
+          await Future.delayed(Duration(milliseconds: 1000 * intentos));
+          continue;
+        }
+        
+        throw Exception('Error obteniendo pedidos: ${e.message}');
+      } catch (e) {
+        final errorString = e.toString().toLowerCase();
+        final esErrorConexion = errorString.contains('connection') ||
+            errorString.contains('closed') ||
+            errorString.contains('timeout') ||
+            errorString.contains('network') ||
+            errorString.contains('clientexception');
+        
+        // Si es un error de conexión y aún hay reintentos disponibles
+        if (esErrorConexion && intentos < maxReintentos - 1) {
+          intentos++;
+          await Future.delayed(Duration(milliseconds: 1000 * intentos));
+          continue;
+        }
+        
+        throw Exception('Error obteniendo pedidos: $e');
       }
-      throw Exception('Error obteniendo pedidos: ${e.message}');
-    } catch (e) {
-      throw Exception('Error obteniendo pedidos: $e');
     }
+    
+    throw Exception('Error obteniendo pedidos: No se pudo conectar después de $maxReintentos intentos');
   }
 
-  /// Obtener pedidos de un cliente específico
   static Future<List<Pedido>> obtenerPedidosCliente(String clienteId) async {
     try {
-      // Obtener todos los pedidos y filtrar en memoria
-      // (Solución temporal hasta que se agregue el atributo clienteId en Appwrite)
       final todosLosPedidos = await obtenerPedidos();
 
-      // Filtrar por clienteId
       final pedidosCliente = todosLosPedidos
           .where((pedido) => pedido.clienteId == clienteId)
           .toList();
@@ -79,7 +106,6 @@ class AppwritePedidosService {
     }
   }
 
-  /// Obtener un pedido por ID
   static Future<Pedido> obtenerPedidoPorId(String pedidoId) async {
     try {
       final response = await AppwriteService.databases.getDocument(
@@ -98,7 +124,6 @@ class AppwritePedidosService {
     }
   }
 
-  /// Actualizar estado de un pedido
   static Future<Pedido> actualizarEstadoPedido(
     String pedidoId,
     EstadoPedido nuevoEstado,
@@ -124,7 +149,6 @@ class AppwritePedidosService {
     }
   }
 
-  /// Eliminar un pedido
   static Future<void> eliminarPedido(String pedidoId) async {
     try {
       await AppwriteService.databases.deleteDocument(
@@ -139,7 +163,115 @@ class AppwritePedidosService {
     }
   }
 
-  /// Obtener estadísticas de pedidos
+  static Future<Pedido> confirmarPago(String pedidoId) async {
+    try {
+      final pedido = await obtenerPedidoPorId(pedidoId);
+      final pedidoActualizado = pedido.copyWith(
+        pagoConfirmado: true,
+        fechaConfirmacionPago: DateTime.now(),
+      );
+
+      final data = {
+        'pagoConfirmado': true,
+        'fechaConfirmacionPago': DateTime.now().toIso8601String(),
+      };
+
+      await AppwriteService.databases.updateDocument(
+        databaseId: AppwriteConfig.databaseId,
+        collectionId: AppwriteConfig.pedidosCollectionId,
+        documentId: pedidoId,
+        data: data,
+      );
+
+      return pedidoActualizado;
+    } on AppwriteException catch (e) {
+      if (e.message?.contains('Unknown attribute') == true ||
+          e.message?.contains('pagoConfirmado') == true) {
+        throw Exception(
+          'Los campos de confirmación de pago no están configurados en Appwrite. '
+          'Por favor, agrega los atributos "pagoConfirmado" (Boolean) y '
+          '"fechaConfirmacionPago" (String) en la colección de pedidos. '
+          'Revisa el archivo SOLUCION_ERROR_PAGO_CONFIRMADO.md para instrucciones detalladas.',
+        );
+      }
+      throw Exception('Error confirmando pago: ${e.message}');
+    } catch (e) {
+      throw Exception('Error confirmando pago: $e');
+    }
+  }
+
+  static Future<Pedido> verificarPagoAdmin(
+    String pedidoId,
+    bool pagoRecibido, {
+    String? observaciones,
+  }) async {
+    try {
+      final pedido = await obtenerPedidoPorId(pedidoId);
+      final pedidoActualizado = pedido.copyWith(
+        pagoVerificadoPorAdmin: pagoRecibido,
+        fechaVerificacionAdmin: DateTime.now(),
+        observacionesPago: observaciones,
+      );
+
+      final data = {
+        'pagoVerificadoPorAdmin': pagoRecibido,
+        'fechaVerificacionAdmin': DateTime.now().toIso8601String(),
+      };
+
+      if (observaciones != null && observaciones.isNotEmpty) {
+        data['observacionesPago'] = observaciones;
+      }
+
+      await AppwriteService.databases.updateDocument(
+        databaseId: AppwriteConfig.databaseId,
+        collectionId: AppwriteConfig.pedidosCollectionId,
+        documentId: pedidoId,
+        data: data,
+      );
+
+      return pedidoActualizado;
+    } on AppwriteException catch (e) {
+      if (e.message?.contains('Unknown attribute') == true ||
+          e.message?.contains('pagoVerificadoPorAdmin') == true ||
+          e.message?.contains('fechaVerificacionAdmin') == true ||
+          e.message?.contains('observacionesPago') == true) {
+        throw Exception(
+          'Los campos de verificación de pago no están configurados en Appwrite. '
+          'Por favor, agrega los atributos "pagoVerificadoPorAdmin" (Boolean), '
+          '"fechaVerificacionAdmin" (String) y "observacionesPago" (String) '
+          'en la colección de pedidos. Consulta el archivo GUIA_AGREGAR_CAMPOS_VERIFICACION.md para más detalles.',
+        );
+      }
+      throw Exception('Error verificando pago: ${e.message}');
+    } catch (e) {
+      throw Exception('Error verificando pago: $e');
+    }
+  }
+
+  static Future<List<Pedido>> obtenerPagosPendientes() async {
+    try {
+      final todosLosPedidos = await obtenerPedidos();
+      return todosLosPedidos
+          .where(
+            (p) =>
+                p.metodoPago == MetodoPago.qr &&
+                p.pagoConfirmado &&
+                !p.pagoVerificadoPorAdmin &&
+                p.estado != EstadoPedido.cancelado,
+          )
+          .toList()
+        ..sort((a, b) {
+          if (a.fechaConfirmacionPago != null &&
+              b.fechaConfirmacionPago != null) {
+            return b.fechaConfirmacionPago!.compareTo(a.fechaConfirmacionPago!);
+          }
+          return b.fechaCreacion.compareTo(a.fechaCreacion);
+        });
+    } catch (e) {
+      throw Exception('Error obteniendo pagos pendientes: $e');
+    }
+  }
+
   static Future<Map<String, dynamic>> obtenerEstadisticas() async {
     try {
       final pedidos = await obtenerPedidos();
@@ -168,6 +300,31 @@ class AppwritePedidosService {
       };
     } catch (e) {
       throw Exception('Error obteniendo estadísticas: $e');
+    }
+  }
+
+  static Future<void> eliminarTodosLosPedidos() async {
+    try {
+      final pedidos = await obtenerPedidos();
+      for (final pedido in pedidos) {
+        await eliminarPedido(pedido.id);
+      }
+    } catch (e) {
+      throw Exception('Error eliminando todos los pedidos: $e');
+    }
+  }
+
+  static Future<void> eliminarPedidosPorEstado(EstadoPedido estado) async {
+    try {
+      final pedidos = await obtenerPedidos();
+      final pedidosFiltrados = pedidos
+          .where((p) => p.estado == estado)
+          .toList();
+      for (final pedido in pedidosFiltrados) {
+        await eliminarPedido(pedido.id);
+      }
+    } catch (e) {
+      throw Exception('Error eliminando pedidos por estado: $e');
     }
   }
 }

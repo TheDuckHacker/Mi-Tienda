@@ -28,9 +28,7 @@ class ProductoCard extends ConsumerWidget {
         boxShadow: AppTheme.cardShadow,
       ),
       child: InkWell(
-        onTap: () {
-          // Navegar a detalle del producto
-        },
+        onTap: () {},
         borderRadius: BorderRadius.circular(20),
         child: Padding(
           padding: const EdgeInsets.all(10),
@@ -38,7 +36,6 @@ class ProductoCard extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Imagen del producto con diseño moderno
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: Container(
@@ -52,6 +49,7 @@ class ProductoCard extends ConsumerWidget {
                       ? CachedNetworkImage(
                           imageUrl: producto.imagen,
                           fit: BoxFit.cover,
+                          httpHeaders: const {},
                           placeholder: (context, url) => Container(
                             color: AppTheme.backgroundColor,
                             child: const Center(
@@ -83,7 +81,7 @@ class ProductoCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              // Nombre del producto - diseño moderno
+
               Text(
                 producto.nombre,
                 style: const TextStyle(
@@ -97,7 +95,7 @@ class ProductoCard extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 3),
-              // Descripción - más sutil
+
               Text(
                 producto.descripcion,
                 style: const TextStyle(
@@ -110,7 +108,7 @@ class ProductoCard extends ConsumerWidget {
               ),
               const Spacer(),
               const SizedBox(height: 8),
-              // Precio y stock - diseño moderno
+
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -135,7 +133,7 @@ class ProductoCard extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              // Botón agregar al carrito - diseño moderno minimalista
+
               if (itemEnCarrito.cantidad > 0)
                 Container(
                   decoration: BoxDecoration(

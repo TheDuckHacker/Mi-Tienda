@@ -46,6 +46,43 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
     }
   }
 
+  String _formatearMensajeError(String error) {
+    final errorLower = error.toLowerCase();
+    
+    if (errorLower.contains('connection closed') ||
+        errorLower.contains('connection') && errorLower.contains('closed')) {
+      return 'Error de conexión con el servidor. Verifica tu conexión a internet e intenta nuevamente.';
+    }
+    
+    if (errorLower.contains('timeout') || errorLower.contains('timed out')) {
+      return 'La solicitud tardó demasiado. Verifica tu conexión a internet e intenta nuevamente.';
+    }
+    
+    if (errorLower.contains('network') || errorLower.contains('no internet')) {
+      return 'Sin conexión a internet. Verifica tu conexión e intenta nuevamente.';
+    }
+    
+    if (errorLower.contains('clientexception')) {
+      return 'Error de conexión. Por favor, verifica tu conexión a internet e intenta nuevamente.';
+    }
+    
+    // Si el error contiene información técnica, extraer solo la parte relevante
+    if (error.contains('Exception:')) {
+      final partes = error.split('Exception:');
+      if (partes.length > 1) {
+        final mensaje = partes[1].trim();
+        // Limpiar URLs y detalles técnicos
+        if (mensaje.contains('uri=')) {
+          return 'Error de conexión con el servidor. Por favor, intenta nuevamente.';
+        }
+        return mensaje;
+      }
+    }
+    
+    // Mensaje genérico si no se puede identificar el tipo de error
+    return 'Ocurrió un error al cargar los pedidos. Por favor, intenta nuevamente.';
+  }
+
   @override
   Widget build(BuildContext context) {
     final usuario = ref.watch(authProvider);
@@ -130,19 +167,49 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
         }
 
         if (snapshot.hasError) {
+          final errorMessage = _formatearMensajeError(snapshot.error.toString());
           return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.error_outline, size: 64, color: AppTheme.darkRed),
-                const SizedBox(height: 16),
-                Text('Error: ${snapshot.error}'),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () => setState(() {}),
-                  child: const Text('Reintentar'),
-                ),
-              ],
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.error_outline, size: 64, color: AppTheme.darkRed),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Error al cargar pedidos',
+                    style: TextStyle(
+                      color: AppTheme.darkRed,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    errorMessage,
+                    style: TextStyle(
+                      color: Colors.grey[700],
+                      fontSize: 14,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+                  ElevatedButton.icon(
+                    onPressed: () => setState(() {}),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Reintentar'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.darkRed,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         }
@@ -199,19 +266,49 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
         }
 
         if (snapshot.hasError) {
+          final errorMessage = _formatearMensajeError(snapshot.error.toString());
           return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.error_outline, size: 64, color: AppTheme.darkRed),
-                const SizedBox(height: 16),
-                Text('Error: ${snapshot.error}'),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () => setState(() {}),
-                  child: const Text('Reintentar'),
-                ),
-              ],
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.error_outline, size: 64, color: AppTheme.darkRed),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Error al cargar pedidos',
+                    style: TextStyle(
+                      color: AppTheme.darkRed,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    errorMessage,
+                    style: TextStyle(
+                      color: Colors.grey[700],
+                      fontSize: 14,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+                  ElevatedButton.icon(
+                    onPressed: () => setState(() {}),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Reintentar'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.darkRed,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         }
@@ -268,19 +365,49 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
         }
 
         if (snapshot.hasError) {
+          final errorMessage = _formatearMensajeError(snapshot.error.toString());
           return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.error_outline, size: 64, color: AppTheme.darkRed),
-                const SizedBox(height: 16),
-                Text('Error: ${snapshot.error}'),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () => setState(() {}),
-                  child: const Text('Reintentar'),
-                ),
-              ],
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.error_outline, size: 64, color: AppTheme.darkRed),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Error al cargar pedidos',
+                    style: TextStyle(
+                      color: AppTheme.darkRed,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    errorMessage,
+                    style: TextStyle(
+                      color: Colors.grey[700],
+                      fontSize: 14,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+                  ElevatedButton.icon(
+                    onPressed: () => setState(() {}),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Reintentar'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.darkRed,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         }
@@ -492,7 +619,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
               ),
             ),
           ),
-          // Botón de cancelar solo para pedidos reservados
+
           if (pedido.estado == EstadoPedido.reservado) ...[
             const Divider(color: AppTheme.borderColor),
             Padding(
@@ -521,7 +648,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
   }
 
   Future<void> _cancelarPedido(BuildContext context, Pedido pedido) async {
-    // Mostrar diálogo de confirmación
+
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -549,7 +676,6 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
 
     if (confirmar != true) return;
 
-    // Mostrar indicador de carga
     if (!context.mounted) return;
     showDialog(
       context: context,

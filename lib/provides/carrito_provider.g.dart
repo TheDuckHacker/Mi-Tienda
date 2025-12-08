@@ -1,13 +1,11 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
+
 
 part of 'carrito_provider.dart';
 
-// **************************************************************************
-// RiverpodGenerator
-// **************************************************************************
 
-// GENERATED CODE - DO NOT MODIFY BY HAND
-// ignore_for_file: type=lint, type=warning
+
+
+
 
 @ProviderFor(Carrito)
 const carritoProvider = CarritoProvider._();
@@ -32,7 +30,6 @@ final class CarritoProvider
   @override
   Carrito create() => Carrito();
 
-  /// {@macro riverpod.override_with_value}
   Override overrideWithValue(List<CarritoItem> value) {
     return $ProviderOverride(
       origin: this,
@@ -92,7 +89,6 @@ final class CarritoTotalProvider
     return carritoTotal(ref);
   }
 
-  /// {@macro riverpod.override_with_value}
   Override overrideWithValue(double value) {
     return $ProviderOverride(
       origin: this,
@@ -133,7 +129,6 @@ final class CarritoCantidadItemsProvider
     return carritoCantidadItems(ref);
   }
 
-  /// {@macro riverpod.override_with_value}
   Override overrideWithValue(int value) {
     return $ProviderOverride(
       origin: this,

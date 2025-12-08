@@ -37,7 +37,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return productosAsync.when(
       data: (productos) {
-        // Debug: verificar cantidad de productos
+
         print('🏪 HomeScreen: Recibidos ${productos.length} productos');
 
         final categorias = [
@@ -160,7 +160,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
         ),
         actions: [
-          // Carrito con badge - diseño moderno
+
           Stack(
             children: [
               Container(
@@ -211,7 +211,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
             ],
           ),
-          // Menú de opciones
+
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
             onSelected: (value) {
@@ -265,13 +265,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               }
             },
             itemBuilder: (context) {
-              // Determinar qué mostrar en el menú
+
               String nombreAMostrar = 'Invitado';
               if (usuario != null) {
                 if (usuario.nombre != null && usuario.nombre!.isNotEmpty) {
                   nombreAMostrar = usuario.nombre!;
                 } else if (usuario.email.isNotEmpty) {
-                  // Si no tiene nombre pero tiene email, mostrar email o parte del email
+
                   nombreAMostrar = usuario.email.split('@')[0];
                 } else {
                   nombreAMostrar = 'Invitado';
@@ -310,8 +310,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                 const PopupMenuDivider(),
-                // Solo mostrar "Mi Perfil" si el usuario está registrado (no es invitado)
-                // Los invitados no tienen perfil
+
+
                 if (usuario != null && usuario.email.isNotEmpty) ...[
                   PopupMenuItem(
                     value: 'profile',
@@ -324,7 +324,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                   const PopupMenuDivider(),
-                  // Solo mostrar "Cerrar Sesión" si el usuario está registrado
+
                   const PopupMenuItem(
                     value: 'logout',
                     child: Row(
@@ -340,7 +340,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                 ] else ...[
-                  // Si es invitado, solo mostrar "Iniciar Sesión"
+
                   PopupMenuItem(
                     value: 'login',
                     child: Row(
@@ -359,7 +359,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       body: Column(
         children: [
-          // Header moderno y minimalista
+
           Container(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             decoration: const BoxDecoration(color: Colors.white),
@@ -367,7 +367,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               bottom: false,
               child: Column(
                 children: [
-                  // Barra de búsqueda moderna y minimalista
+
                   Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -416,7 +416,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
           ),
-          // Categorías modernas y minimalistas
+
           Container(
             height: 70,
             padding: const EdgeInsets.symmetric(vertical: 12),
@@ -481,7 +481,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               },
             ),
           ),
-          // Lista de productos
+
           Expanded(
             child: productos.isEmpty
                 ? Center(

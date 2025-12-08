@@ -12,10 +12,15 @@ class Pedido {
   final MetodoPago metodoPago;
   final EstadoPedido estado;
   final DateTime fechaCreacion;
-  final DateTime? fechaLimiteRecogida; // Para reservas: máximo 3 horas
+  final DateTime? fechaLimiteRecogida;
   final String? clienteNombre;
   final String? clienteTelefono;
-  final String? clienteId; // ID del usuario (si está registrado)
+  final String? clienteId;
+  final bool pagoConfirmado;
+  final DateTime? fechaConfirmacionPago;
+  final bool pagoVerificadoPorAdmin;
+  final DateTime? fechaVerificacionAdmin;
+  final String? observacionesPago;
 
   Pedido({
     required this.id,
@@ -28,10 +33,13 @@ class Pedido {
     this.clienteNombre,
     this.clienteTelefono,
     this.clienteId,
+    this.pagoConfirmado = false,
+    this.fechaConfirmacionPago,
+    this.pagoVerificadoPorAdmin = false,
+    this.fechaVerificacionAdmin,
+    this.observacionesPago,
   });
 
-  // Si es pago en tienda, es reservado con 3 horas límite
-  // Si es pago QR, es completado inmediatamente
   bool get esReservado => estado == EstadoPedido.reservado;
   bool get esCompletado => estado == EstadoPedido.completado;
   bool get puedeRecoger =>
@@ -50,6 +58,11 @@ class Pedido {
     String? clienteNombre,
     String? clienteTelefono,
     String? clienteId,
+    bool? pagoConfirmado,
+    DateTime? fechaConfirmacionPago,
+    bool? pagoVerificadoPorAdmin,
+    DateTime? fechaVerificacionAdmin,
+    String? observacionesPago,
   }) {
     return Pedido(
       id: id ?? this.id,
@@ -62,30 +75,46 @@ class Pedido {
       clienteNombre: clienteNombre ?? this.clienteNombre,
       clienteTelefono: clienteTelefono ?? this.clienteTelefono,
       clienteId: clienteId ?? this.clienteId,
+      pagoConfirmado: pagoConfirmado ?? this.pagoConfirmado,
+      fechaConfirmacionPago:
+          fechaConfirmacionPago ?? this.fechaConfirmacionPago,
+      pagoVerificadoPorAdmin:
+          pagoVerificadoPorAdmin ?? this.pagoVerificadoPorAdmin,
+      fechaVerificacionAdmin:
+          fechaVerificacionAdmin ?? this.fechaVerificacionAdmin,
+      observacionesPago: observacionesPago ?? this.observacionesPago,
     );
   }
 
   Map<String, dynamic> toJson() {
-    // Solo incluir atributos que existen en la colección de Appwrite
-    // Convertir items a JSON string porque Appwrite espera un String (máx 2000 chars)
     final itemsJson = jsonEncode(items.map((item) => item.toJson()).toList());
 
-    return {
+    final json = {
       'id': id,
-      'items': itemsJson, // Enviar como string JSON
+      'items': itemsJson,
       'total': total,
       'metodoPago': metodoPago.name,
       'estado': estado.name,
       'fechaCreacion': fechaCreacion.toIso8601String(),
-      'usuarioId':
-          clienteId ??
-          'invitado', // Mapear clienteId a usuarioId para Appwrite (requerido)
-      // Nota: fechaLimiteRecogida, clienteNombre y clienteTelefono no están en la colección de Appwrite
-      // Se pueden agregar más adelante si es necesario
+      'usuarioId': clienteId ?? 'invitado',
+      'pagoConfirmado': pagoConfirmado,
+      'pagoVerificadoPorAdmin': pagoVerificadoPorAdmin,
     };
+
+    if (fechaConfirmacionPago != null) {
+      json['fechaConfirmacionPago'] = fechaConfirmacionPago!.toIso8601String();
+    }
+    if (fechaVerificacionAdmin != null) {
+      json['fechaVerificacionAdmin'] = fechaVerificacionAdmin!
+          .toIso8601String();
+    }
+    if (observacionesPago != null && observacionesPago!.isNotEmpty) {
+      json['observacionesPago'] = observacionesPago!;
+    }
+
+    return json;
   }
 
-  // Helper para convertir fecha (puede ser String ISO8601 o DateTime)
   static DateTime _parseFecha(dynamic fechaData) {
     if (fechaData == null) {
       throw Exception('Fecha es null');
@@ -102,7 +131,6 @@ class Pedido {
   }
 
   static Pedido fromJson(Map<String, dynamic> json) {
-    // Manejar fechaCreacion (puede ser Timestamp o String)
     DateTime fechaCreacion;
     try {
       fechaCreacion = _parseFecha(json['fechaCreacion']);
@@ -111,7 +139,6 @@ class Pedido {
       fechaCreacion = DateTime.now(); // Fallback
     }
 
-    // Manejar fechaLimiteRecogida (puede ser Timestamp, String o null)
     DateTime? fechaLimiteRecogida;
     if (json['fechaLimiteRecogida'] != null) {
       try {
@@ -122,17 +149,14 @@ class Pedido {
       }
     }
 
-    // Parsear items desde JSON string (Appwrite almacena como String)
     List<CarritoItem> itemsList;
     try {
       if (json['items'] is String) {
-        // Si viene como string desde Appwrite, parsearlo
         final itemsData = jsonDecode(json['items'] as String) as List;
         itemsList = itemsData
             .map((item) => CarritoItem.fromJson(item as Map<String, dynamic>))
             .toList();
       } else {
-        // Si viene como lista (compatibilidad hacia atrás)
         itemsList = (json['items'] as List)
             .map((item) => CarritoItem.fromJson(item as Map<String, dynamic>))
             .toList();
@@ -158,10 +182,29 @@ class Pedido {
       fechaLimiteRecogida: fechaLimiteRecogida,
       clienteNombre: json['clienteNombre'] as String?,
       clienteTelefono: json['clienteTelefono'] as String?,
-      clienteId:
-          json['usuarioId'] as String? ??
-          json['clienteId']
-              as String?, // Mapear usuarioId de Appwrite a clienteId
+      clienteId: json['usuarioId'] as String? ?? json['clienteId'] as String?,
+      pagoConfirmado: (json['pagoConfirmado'] as bool?) ?? false,
+      fechaConfirmacionPago: json['fechaConfirmacionPago'] != null
+          ? (() {
+              try {
+                return _parseFecha(json['fechaConfirmacionPago']);
+              } catch (e) {
+                return null;
+              }
+            })()
+          : null,
+      pagoVerificadoPorAdmin:
+          (json['pagoVerificadoPorAdmin'] as bool?) ?? false,
+      fechaVerificacionAdmin: json['fechaVerificacionAdmin'] != null
+          ? (() {
+              try {
+                return _parseFecha(json['fechaVerificacionAdmin']);
+              } catch (e) {
+                return null;
+              }
+            })()
+          : null,
+      observacionesPago: json['observacionesPago'] as String?,
     );
   }
 }

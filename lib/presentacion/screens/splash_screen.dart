@@ -12,7 +12,7 @@ class SplashScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Logo de tienda con gradiente
+
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
@@ -33,7 +33,7 @@ class SplashScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            // Nombre de la tienda
+
             Text(
               'Mi Tienda',
               style: Theme.of(context).textTheme.headlineLarge?.copyWith(
@@ -52,7 +52,7 @@ class SplashScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 48),
-            // Indicador de carga
+
             const CircularProgressIndicator(
               valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryRed),
             ),

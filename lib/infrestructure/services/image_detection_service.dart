@@ -9,7 +9,6 @@ class ImageDetectionService {
   ImageDetectionService({String? apiKey})
     : apiKey = apiKey ?? GeminiConfig.apiKey;
 
-  /// Detecta productos en una imagen usando Gemini Vision
   Future<List<String>> detectarProductosEnImagen(String imageBase64) async {
     try {
       final prompt = '''
@@ -40,7 +39,6 @@ Ejemplo: "Soda Cola, Azúcar, Arroz, Aceite"
       final content =
           response.data['candidates'][0]['content']['parts'][0]['text'];
 
-      // Extraer nombres de productos
       final productos = content
           .split(',')
           .map((p) => p.trim())
@@ -49,12 +47,11 @@ Ejemplo: "Soda Cola, Azúcar, Arroz, Aceite"
 
       return productos;
     } catch (e) {
-      // En caso de error, retornar lista vacía
+
       return [];
     }
   }
 
-  /// Busca productos similares en el catálogo
   List<Producto> buscarProductosSimilares(
     List<String> productosDetectados,
     List<Producto> catalogo,
@@ -64,7 +61,6 @@ Ejemplo: "Soda Cola, Azúcar, Arroz, Aceite"
     for (var productoDetectado in productosDetectados) {
       final productoLower = productoDetectado.toLowerCase();
 
-      // Buscar coincidencias exactas o parciales
       for (var producto in catalogo) {
         final nombreLower = producto.nombre.toLowerCase();
         if (nombreLower.contains(productoLower) ||
@@ -81,7 +77,7 @@ Ejemplo: "Soda Cola, Azúcar, Arroz, Aceite"
   }
 
   bool _esSimilar(String a, String b) {
-    // Algoritmo simple de similitud
+
     final palabrasA = a.split(' ');
     final palabrasB = b.split(' ');
 

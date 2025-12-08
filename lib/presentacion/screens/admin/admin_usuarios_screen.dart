@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../config/theme.dart';
 import '../../../config/models/usuario.dart';
+import '../../../config/models/sesion_usuario.dart';
 import '../../../infrestructure/services/appwrite_service.dart';
 import '../../../config/appwrite_config.dart';
+import '../../../infrestructure/services/appwrite_sesiones_service.dart';
 
 class AdminUsuariosScreen extends ConsumerStatefulWidget {
   const AdminUsuariosScreen({super.key});
@@ -17,6 +19,7 @@ class AdminUsuariosScreen extends ConsumerStatefulWidget {
 class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
   bool _appwriteInicializado = false;
   String _filtroRol = 'Todos';
+  String _filtroConexion = 'Todos'; // Todos, Conectados, Ultimas24h, Ultimos7d
 
   @override
   void initState() {
@@ -102,6 +105,43 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
           ),
         ),
         iconTheme: const IconThemeData(color: AppTheme.textDark),
+        actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(
+              Icons.more_vert_rounded,
+              color: AppTheme.textDark,
+            ),
+            onSelected: (value) async {
+              if (value == 'eliminar_todas_sesiones') {
+                await _mostrarDialogoEliminarTodasLasSesiones(context);
+              } else if (value == 'eliminar_sesiones_antiguas') {
+                await _mostrarDialogoEliminarSesionesAntiguas(context);
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'eliminar_todas_sesiones',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_sweep_rounded, size: 20),
+                    SizedBox(width: 8),
+                    Text('Eliminar todas las sesiones'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'eliminar_sesiones_antiguas',
+                child: Row(
+                  children: [
+                    Icon(Icons.history_rounded, size: 20),
+                    SizedBox(width: 8),
+                    Text('Eliminar sesiones antiguas'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       backgroundColor: AppTheme.backgroundColor,
       body: Column(
@@ -110,56 +150,110 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             color: Colors.white,
-            child: Row(
+            child: Column(
               children: [
-                const Text(
-                  'Filtrar por rol:',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textDark,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: ['Todos', 'admin', 'cliente', 'invitado']
-                          .map((rol) {
-                        final isSelected = _filtroRol == rol;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: FilterChip(
-                            label: Text(rol.toUpperCase()),
-                            selected: isSelected,
-                            onSelected: (selected) {
-                              setState(() {
-                                _filtroRol = rol;
-                              });
-                            },
-                            selectedColor: AppTheme.primaryRed.withValues(alpha: 0.2),
-                            checkmarkColor: AppTheme.primaryRed,
-                            labelStyle: TextStyle(
-                              color: isSelected
-                                  ? AppTheme.primaryRed
-                                  : AppTheme.textDark,
-                              fontWeight: isSelected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                            ),
-                          ),
-                        );
-                      }).toList(),
+                Row(
+                  children: [
+                    const Text(
+                      'Filtrar por rol:',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textDark,
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: ['Todos', 'admin', 'cliente', 'invitado']
+                              .map((rol) {
+                            final isSelected = _filtroRol == rol;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: FilterChip(
+                                label: Text(rol.toUpperCase()),
+                                selected: isSelected,
+                                onSelected: (selected) {
+                                  setState(() {
+                                    _filtroRol = rol;
+                                  });
+                                },
+                                selectedColor: AppTheme.primaryRed.withValues(alpha: 0.2),
+                                checkmarkColor: AppTheme.primaryRed,
+                                labelStyle: TextStyle(
+                                  color: isSelected
+                                      ? AppTheme.primaryRed
+                                      : AppTheme.textDark,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Text(
+                      'Filtrar por conexión:',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textDark,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            'Todos',
+                            'Conectados',
+                            'Últimas 24h',
+                            'Últimos 7d'
+                          ].map((conexion) {
+                            final isSelected = _filtroConexion == conexion;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: FilterChip(
+                                label: Text(conexion),
+                                selected: isSelected,
+                                onSelected: (selected) {
+                                  setState(() {
+                                    _filtroConexion = conexion;
+                                  });
+                                },
+                                selectedColor: Colors.green.withValues(alpha: 0.2),
+                                checkmarkColor: Colors.green,
+                                labelStyle: TextStyle(
+                                  color: isSelected
+                                      ? Colors.green
+                                      : AppTheme.textDark,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
           const SizedBox(height: 8),
 
-          // Lista de usuarios
           Expanded(
             child: FutureBuilder<List<Usuario>>(
               future: _cargarUsuarios(),
@@ -188,40 +282,103 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                 }
 
                 final usuarios = snapshot.data ?? [];
-                final usuariosFiltrados = _filtroRol == 'Todos'
-                    ? usuarios
-                    : usuarios.where((u) => u.rol == _filtroRol).toList();
+                return FutureBuilder<Map<String, dynamic>>(
+                  future: _aplicarFiltros(usuarios),
+                  builder: (context, filterSnapshot) {
+                    if (filterSnapshot.connectionState ==
+                        ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
 
-                if (usuariosFiltrados.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    final usuariosFiltrados =
+                        filterSnapshot.data?['usuarios'] as List<Usuario>? ?? [];
+                    final estadisticas =
+                        filterSnapshot.data?['estadisticas'] as Map<String, dynamic>? ?? {};
+
+                    if (usuariosFiltrados.isEmpty) {
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.people_outline_rounded,
+                                size: 64, color: Colors.grey[400]),
+                            const SizedBox(height: 16),
+                            Text(
+                              'No hay usuarios que coincidan con los filtros',
+                              style: TextStyle(color: Colors.grey[600]),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    return Column(
                       children: [
-                        Icon(Icons.people_outline_rounded,
-                            size: 64, color: Colors.grey[400]),
-                        const SizedBox(height: 16),
-                        Text(
-                          'No hay usuarios${_filtroRol != 'Todos' ? ' con rol $_filtroRol' : ''}',
-                          style: TextStyle(color: Colors.grey[600]),
+                        // Tarjeta de estadísticas
+                        if (estadisticas.isNotEmpty)
+                          Container(
+                            margin: const EdgeInsets.all(16),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                  color: AppTheme.borderColor, width: 1),
+                              boxShadow: AppTheme.cardShadow,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceAround,
+                              children: [
+                                _buildStatItem(
+                                  'Total',
+                                  '${estadisticas['total'] ?? 0}',
+                                  Icons.people_rounded,
+                                  AppTheme.primaryRed,
+                                ),
+                                _buildStatItem(
+                                  'Conectados',
+                                  '${estadisticas['conectados'] ?? 0}',
+                                  Icons.wifi_rounded,
+                                  Colors.green,
+                                ),
+                                _buildStatItem(
+                                  'Últimas 24h',
+                                  '${estadisticas['ultimas24h'] ?? 0}',
+                                  Icons.access_time_rounded,
+                                  Colors.blue,
+                                ),
+                              ],
+                            ),
+                          ),
+                        Expanded(
+                          child: RefreshIndicator(
+                            onRefresh: () async {
+                              setState(() {});
+                            },
+                            child: ListView.builder(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              itemCount: usuariosFiltrados.length,
+                              itemBuilder: (context, index) {
+                                final usuario = usuariosFiltrados[index];
+                                return FutureBuilder<Map<String, dynamic>>(
+                                  future: AppwriteSesionesService
+                                      .obtenerEstadisticasSesiones(usuario.id),
+                                  builder: (context, statsSnapshot) {
+                                    return _buildUsuarioCard(
+                                      usuario,
+                                      statsSnapshot.data,
+                                    );
+                                  },
+                                );
+                              },
+                            ),
+                          ),
                         ),
                       ],
-                    ),
-                  );
-                }
-
-                return RefreshIndicator(
-                  onRefresh: () async {
-                    setState(() {});
+                    );
                   },
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: usuariosFiltrados.length,
-                    itemBuilder: (context, index) {
-                      final usuario = usuariosFiltrados[index];
-                      return _buildUsuarioCard(usuario);
-                    },
-                  ),
                 );
+
               },
             ),
           ),
@@ -230,7 +387,90 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
     );
   }
 
-  Widget _buildUsuarioCard(Usuario usuario) {
+  Future<Map<String, dynamic>> _aplicarFiltros(List<Usuario> usuarios) async {
+    // Filtrar por rol
+    List<Usuario> filtrados = _filtroRol == 'Todos'
+        ? usuarios
+        : usuarios.where((u) => u.rol == _filtroRol).toList();
+
+    // Filtrar por conexión
+    if (_filtroConexion != 'Todos') {
+      List<String> usuariosIdsConectados = [];
+      
+      try {
+        if (_filtroConexion == 'Conectados') {
+          final sesionesActivas =
+              await AppwriteSesionesService.obtenerSesionesActivas();
+          usuariosIdsConectados = sesionesActivas
+              .map((s) => s.usuarioId)
+              .toSet()
+              .toList();
+        } else if (_filtroConexion == 'Últimas 24h') {
+          usuariosIdsConectados =
+              await AppwriteSesionesService.obtenerUsuariosConectados(
+            ultimasHoras: 24,
+          );
+        } else if (_filtroConexion == 'Últimos 7d') {
+          usuariosIdsConectados =
+              await AppwriteSesionesService.obtenerUsuariosConectados(
+            ultimosDias: 7,
+          );
+        }
+      } catch (e) {
+        print('⚠️ Error aplicando filtro de conexión: $e');
+      }
+
+      filtrados = filtrados
+          .where((u) => usuariosIdsConectados.contains(u.id))
+          .toList();
+    }
+
+    // Calcular estadísticas
+    final sesionesActivas =
+        await AppwriteSesionesService.obtenerSesionesActivas();
+    final usuariosConectados24h =
+        await AppwriteSesionesService.obtenerUsuariosConectados(
+      ultimasHoras: 24,
+    );
+
+    final estadisticas = {
+      'total': filtrados.length,
+      'conectados': sesionesActivas.map((s) => s.usuarioId).toSet().length,
+      'ultimas24h': usuariosConectados24h.length,
+    };
+
+    return {
+      'usuarios': filtrados,
+      'estadisticas': estadisticas,
+    };
+  }
+
+  Widget _buildStatItem(String label, String value, IconData icon, Color color) {
+    return Column(
+      children: [
+        Icon(icon, color: color, size: 24),
+        const SizedBox(height: 8),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            color: AppTheme.textLight,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildUsuarioCard(Usuario usuario, Map<String, dynamic>? estadisticas) {
     final nombre = usuario.nombre ?? 'Sin nombre';
     final email = usuario.email;
     final rol = usuario.rol;
@@ -264,7 +504,7 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            // Avatar
+
             Container(
               width: 50,
               height: 50,
@@ -275,7 +515,7 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
               child: Icon(rolIcon, color: rolColor, size: 24),
             ),
             const SizedBox(width: 16),
-            // Información
+
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -329,12 +569,305 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                       ),
                     ],
                   ),
+                  if (estadisticas != null) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        if (estadisticas['sesionesActivas'] != null &&
+                            (estadisticas['sesionesActivas'] as int) > 0)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.green.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.wifi_rounded,
+                                  size: 12,
+                                  color: Colors.green,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Conectado',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.green,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (estadisticas['ultimaSesion'] != null) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            'Última: ${_formatearUltimaConexion(estadisticas['ultimaSesion'])}',
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: AppTheme.textLight,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    if (estadisticas['totalSesiones'] != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.history_rounded,
+                              size: 12,
+                              color: AppTheme.textLight,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${estadisticas['totalSesiones']} sesión${(estadisticas['totalSesiones'] as int) != 1 ? 'es' : ''}',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: AppTheme.textLight,
+                              ),
+                            ),
+                            if (estadisticas['ultimos7Dias'] != null &&
+                                (estadisticas['ultimos7Dias'] as int) > 0) ...[
+                              const SizedBox(width: 8),
+                              Text(
+                                '• ${estadisticas['ultimos7Dias']} en 7 días',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: AppTheme.textLight,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                  ],
                 ],
               ),
             ),
+            // Botón para eliminar sesiones del usuario
+            if (estadisticas != null &&
+                estadisticas['totalSesiones'] != null &&
+                (estadisticas['totalSesiones'] as int) > 0)
+              IconButton(
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  size: 20,
+                  color: AppTheme.textLight,
+                ),
+                tooltip: 'Eliminar sesiones de este usuario',
+                onPressed: () => _eliminarSesionesUsuario(context, usuario),
+              ),
           ],
         ),
       ),
     );
+  }
+
+  String _formatearUltimaConexion(dynamic ultimaSesion) {
+    if (ultimaSesion == null) return 'Nunca';
+    
+    try {
+      DateTime fechaInicio;
+      
+      // Si es un objeto SesionUsuario
+      if (ultimaSesion is SesionUsuario) {
+        fechaInicio = ultimaSesion.fechaInicio;
+      } else if (ultimaSesion is Map && ultimaSesion.containsKey('fechaInicio')) {
+        final fecha = ultimaSesion['fechaInicio'];
+        if (fecha is DateTime) {
+          fechaInicio = fecha;
+        } else if (fecha is String) {
+          fechaInicio = DateTime.parse(fecha);
+        } else {
+          return 'Reciente';
+        }
+      } else {
+        return 'Reciente';
+      }
+
+      final ahora = DateTime.now();
+      final diferencia = ahora.difference(fechaInicio);
+
+      if (diferencia.inMinutes < 1) {
+        return 'Ahora';
+      } else if (diferencia.inHours < 1) {
+        return 'Hace ${diferencia.inMinutes} min';
+      } else if (diferencia.inDays < 1) {
+        return 'Hace ${diferencia.inHours} h';
+      } else if (diferencia.inDays < 7) {
+        return 'Hace ${diferencia.inDays} d';
+      } else {
+        return DateFormat('dd/MM/yyyy').format(fechaInicio);
+      }
+    } catch (e) {
+      return 'Reciente';
+    }
+  }
+
+  Future<void> _mostrarDialogoEliminarTodasLasSesiones(
+    BuildContext context,
+  ) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Eliminar todas las sesiones?'),
+        content: const Text(
+          'Esta acción eliminará TODAS las sesiones de todos los usuarios. Esto reiniciará las estadísticas de conexiones. Esta acción no se puede deshacer. ¿Estás seguro?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: AppTheme.darkRed,
+            ),
+            child: const Text('Eliminar todas'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmar == true && context.mounted) {
+      try {
+        await AppwriteSesionesService.eliminarTodasLasSesiones();
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Todas las sesiones han sido eliminadas'),
+              backgroundColor: AppTheme.greenSuccess,
+            ),
+          );
+          setState(() {});
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error al eliminar sesiones: $e'),
+              backgroundColor: AppTheme.darkRed,
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> _mostrarDialogoEliminarSesionesAntiguas(
+    BuildContext context,
+  ) async {
+    final ahora = DateTime.now();
+    final hace30Dias = ahora.subtract(const Duration(days: 30));
+
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Eliminar sesiones antiguas?'),
+        content: Text(
+          'Esta acción eliminará todas las sesiones anteriores al ${DateFormat('dd/MM/yyyy').format(hace30Dias)}. Esta acción no se puede deshacer. ¿Estás seguro?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: AppTheme.darkRed,
+            ),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmar == true && context.mounted) {
+      try {
+        await AppwriteSesionesService.eliminarSesionesAntiguas(hace30Dias);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Sesiones antiguas eliminadas'),
+              backgroundColor: AppTheme.greenSuccess,
+            ),
+          );
+          setState(() {});
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error al eliminar sesiones: $e'),
+              backgroundColor: AppTheme.darkRed,
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> _eliminarSesionesUsuario(
+    BuildContext context,
+    Usuario usuario,
+  ) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Eliminar sesiones del usuario?'),
+        content: Text(
+          'Esta acción eliminará todas las sesiones de "${usuario.nombre ?? usuario.email}". Esto reiniciará las estadísticas de conexión de este usuario. Esta acción no se puede deshacer. ¿Estás seguro?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: AppTheme.darkRed,
+            ),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmar == true && context.mounted) {
+      try {
+        await AppwriteSesionesService.eliminarSesionesUsuario(usuario.id);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Sesiones de ${usuario.nombre ?? usuario.email} eliminadas',
+              ),
+              backgroundColor: AppTheme.greenSuccess,
+            ),
+          );
+          setState(() {});
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error al eliminar sesiones: $e'),
+              backgroundColor: AppTheme.darkRed,
+            ),
+          );
+        }
+      }
+    }
   }
 }

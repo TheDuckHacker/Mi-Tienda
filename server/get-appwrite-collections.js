@@ -60,8 +60,7 @@ async function getCollections() {
       }
     }
 
-    // Si no podemos obtener las colecciones automáticamente,
-    // proporcionar instrucciones manuales
+   
     console.log('📝 INSTRUCCIONES MANUALES:\n');
     console.log('Para obtener los Collection IDs:');
     console.log('1. Ve a: https://cloud.appwrite.io');

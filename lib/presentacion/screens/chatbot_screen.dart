@@ -24,7 +24,6 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
   @override
   void initState() {
     super.initState();
-    // Mensaje de bienvenida
     _mensajes.add({
       'mensaje':
           '¡Hola! 👋 Soy la Caserita de Mi Tienda. ¿En qué puedo ayudarte hoy?',
@@ -57,7 +56,6 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
     try {
       final mensajeLower = mensajeUsuario.toLowerCase();
 
-      // Detectar si el usuario quiere remover algo del carrito
       final quiereRemover =
           mensajeLower.contains('quitar') ||
           mensajeLower.contains('remover') ||
@@ -69,7 +67,6 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
           mensajeLower.contains('elimina del carrito');
 
       if (quiereRemover) {
-        // Buscar el producto en el carrito actual
         final carrito = ref.read(carritoProvider);
         final productoEnCarrito = _buscarProductoEnCarrito(
           mensajeUsuario,
@@ -77,7 +74,6 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
         );
 
         if (productoEnCarrito != null) {
-          // Remover del carrito
           final carritoNotifier = ref.read(carritoProvider.notifier);
           carritoNotifier.removerProducto(productoEnCarrito.producto.id);
 
@@ -95,7 +91,6 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
           _scrollToBottom();
           return;
         } else {
-          // Producto no encontrado en el carrito
           if (mounted) {
             setState(() {
               _mensajes.add({
@@ -112,7 +107,11 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
         }
       }
 
-      // Detectar si el usuario quiere agregar algo al carrito
+      final tieneCantidadDinero = RegExp(
+        r'\d+\s*(?:bs|boliviano|bolivianos|b\.?s\.?)',
+        caseSensitive: false,
+      ).hasMatch(mensajeLower);
+
       final quiereAgregar =
           mensajeLower.contains('ponlo') ||
           mensajeLower.contains('agregar') ||
@@ -132,10 +131,10 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
           mensajeLower.contains('necesito') ||
           mensajeLower.contains('quiero') ||
           mensajeLower.contains('llevo') ||
-          mensajeLower.contains('llevame');
+          mensajeLower.contains('llevame') ||
+          tieneCantidadDinero;
 
       if (quiereAgregar) {
-        // Buscar el último producto mencionado en la conversación
         final productosAsync = ref.read(productosProvider);
         final productos = productosAsync.value ?? [];
         final productoMencionado = _buscarProductoEnConversacion(
@@ -144,22 +143,58 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
         );
 
         if (productoMencionado != null) {
-          // Agregar al carrito
           final carritoNotifier = ref.read(carritoProvider.notifier);
-          final cantidad = _extraerCantidadDeConversacion();
-
-          carritoNotifier.agregarProducto(
+          final resultadoCantidad = _extraerCantidadDeConversacion(
+            mensajeUsuario,
             productoMencionado,
-            cantidad: cantidad,
           );
+          final cantidad = resultadoCantidad['cantidad'] as int;
+          final esPorDinero = resultadoCantidad['esPorDinero'] as bool;
+          final cantidadDinero = resultadoCantidad['cantidadDinero'] as double?;
+          final cantidadPeso = resultadoCantidad['cantidadPeso'] as double?;
+          final unidadPeso = resultadoCantidad['unidadPeso'] as String?;
+
+          if (cantidadPeso != null && unidadPeso != null) {
+            final precioTotal = productoMencionado.precio * cantidadPeso;
+            final productoAjustado = productoMencionado.copyWith(
+              precio: precioTotal,
+              unidad: '${cantidadPeso.toStringAsFixed(2)} $unidadPeso',
+            );
+            carritoNotifier.agregarProducto(productoAjustado, cantidad: 1);
+          } else {
+            carritoNotifier.agregarProducto(
+              productoMencionado,
+              cantidad: cantidad,
+            );
+          }
 
           if (mounted) {
             setState(() {
-              _mensajes.add({
-                'mensaje':
-                    '¡Listo! Agregué $cantidad ${productoMencionado.unidad} de ${productoMencionado.nombre} al carrito. ¿Necesitas algo más?',
-                'tipo': 'bot',
-              });
+              String mensajeRespuesta;
+              if (cantidadPeso != null && unidadPeso != null) {
+                String cantidadTexto;
+                if (cantidadPeso == 0.25) {
+                  cantidadTexto = 'cuarto de kilo';
+                } else if (cantidadPeso == 0.5) {
+                  cantidadTexto = 'medio kilo';
+                } else if (cantidadPeso == 0.75) {
+                  cantidadTexto = 'tres cuartos de kilo';
+                } else if (cantidadPeso == 1.0) {
+                  cantidadTexto = '1 kilo';
+                } else {
+                  cantidadTexto = '$cantidadPeso kilos';
+                }
+                final precioTotal = productoMencionado.precio * cantidadPeso;
+                mensajeRespuesta =
+                    '¡Listo! Agregué $cantidadTexto de ${productoMencionado.nombre} (${precioTotal.toStringAsFixed(2)} Bs) al carrito. ¿Necesitas algo más?';
+              } else if (esPorDinero && cantidadDinero != null) {
+                mensajeRespuesta =
+                    '¡Listo! Con $cantidadDinero Bs puedes comprar $cantidad ${productoMencionado.unidad} de ${productoMencionado.nombre}. Ya lo agregué al carrito. ¿Necesitas algo más?';
+              } else {
+                mensajeRespuesta =
+                    '¡Listo! Agregué $cantidad ${productoMencionado.unidad} de ${productoMencionado.nombre} al carrito. ¿Necesitas algo más?';
+              }
+              _mensajes.add({'mensaje': mensajeRespuesta, 'tipo': 'bot'});
               _isLoading = false;
             });
           }
@@ -167,7 +202,6 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
           _scrollToBottom();
           return;
         } else {
-          // Producto no encontrado, pero el usuario quiere agregar algo
           if (mounted) {
             setState(() {
               _mensajes.add({
@@ -184,39 +218,74 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
         }
       }
 
+      final historialFormateado = _mensajes
+          .where((m) => m['tipo'] == 'user' || m['tipo'] == 'bot')
+          .map(
+            (m) => <String, String>{
+              'tipo': m['tipo'] ?? 'user',
+              'mensaje': m['mensaje'] ?? '',
+            },
+          )
+          .toList();
+
+      print('📤 Enviando mensaje al chatbot: $mensajeUsuario');
+      print('📤 Historial: ${historialFormateado.length} mensajes');
+
       final respuesta = await _chatbotService.enviarMensaje(
         mensajeUsuario,
-        _mensajes
-            .where((m) => m['tipo'] == 'user' || m['tipo'] == 'bot')
-            .toList(),
+        historialFormateado,
+      );
+
+      print(
+        '📥 Respuesta recibida: ${respuesta.substring(0, respuesta.length > 100 ? 100 : respuesta.length)}...',
       );
 
       if (mounted) {
         setState(() {
-          _mensajes.add({'mensaje': respuesta, 'tipo': 'bot'});
+          if (respuesta.trim().isEmpty) {
+            _mensajes.add({
+              'mensaje':
+                  'Lo siento, no recibí una respuesta válida. Intenta de nuevo.',
+              'tipo': 'bot',
+            });
+          } else {
+            _mensajes.add({'mensaje': respuesta, 'tipo': 'bot'});
+          }
           _isLoading = false;
         });
       }
-    } catch (e, stackTrace) {
-      // Log del error para debugging
+    } catch (e) {
       print('❌ Error en ChatbotScreen: $e');
-      print('❌ Stack trace: $stackTrace');
-      
+
       if (mounted) {
         setState(() {
-          // Mostrar el mensaje de error completo si viene del servicio
-          final mensajeError = e.toString().contains('Error') 
-              ? e.toString()
-              : 'Lo siento, hubo un error al conectar con el servidor.\n\n'
-                  'Por favor verifica que:\n'
-                  '1. El servidor Node.js esté corriendo\n'
-                  '2. La conexión a internet funcione\n'
-                  '3. Intenta de nuevo en unos momentos';
-          
-          _mensajes.add({
-            'mensaje': mensajeError,
-            'tipo': 'bot',
-          });
+          String mensajeError;
+          final errorStr = e.toString().toLowerCase();
+
+          if (errorStr.contains('connection') ||
+              errorStr.contains('conexión') ||
+              errorStr.contains('timeout') ||
+              errorStr.contains('no se pudo conectar')) {
+            mensajeError =
+                'No se pudo conectar al servidor.\n\n'
+                'Por favor verifica que:\n'
+                '1. El servidor Node.js esté corriendo en http://localhost:3000\n'
+                '2. La conexión a internet funcione\n'
+                '3. Intenta de nuevo en unos momentos';
+          } else if (errorStr.contains('404') ||
+              errorStr.contains('endpoint no encontrado')) {
+            mensajeError =
+                'El servidor no está respondiendo correctamente.\n\n'
+                'Verifica que el servidor esté corriendo y tenga el endpoint /api/chatbot configurado.';
+          } else if (errorStr.contains('500') ||
+              errorStr.contains('error interno')) {
+            mensajeError =
+                'Error en el servidor. Por favor, intenta de nuevo en unos momentos.';
+          } else {
+            mensajeError = 'Error: ${e.toString()}';
+          }
+
+          _mensajes.add({'mensaje': mensajeError, 'tipo': 'bot'});
           _isLoading = false;
         });
       }
@@ -225,39 +294,32 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
     _scrollToBottom();
   }
 
-  /// Busca el producto mencionado en la conversación
   Producto? _buscarProductoEnConversacion(
     String mensaje,
     List<Producto> productos,
   ) {
     final mensajeLower = mensaje.toLowerCase();
 
-    // Buscar en todos los mensajes recientes (últimos 10 para mejor contexto)
     final mensajesRecientes = _mensajes.reversed.take(10).toList();
     final textoCompleto = mensajesRecientes
         .map((m) => m['mensaje'] ?? '')
         .join(' ')
         .toLowerCase();
 
-    // Buscar producto por nombre completo primero (más preciso)
     for (var producto in productos) {
       final nombreLower = producto.nombre.toLowerCase();
 
-      // Buscar coincidencias exactas del nombre completo
       if (textoCompleto.contains(nombreLower) ||
           mensajeLower.contains(nombreLower)) {
         return producto;
       }
     }
 
-    // Si no se encuentra por nombre completo, buscar por palabras clave
     for (var producto in productos) {
       final nombreLower = producto.nombre.toLowerCase();
       final palabrasProducto = nombreLower.split(' ');
 
-      // Buscar por palabras clave (ej: "queso" encuentra "Queso Fresco")
       for (var palabra in palabrasProducto) {
-        // Reducir el mínimo de caracteres a 2 para capturar más productos
         if (palabra.length > 2 &&
             (textoCompleto.contains(palabra) ||
                 mensajeLower.contains(palabra))) {
@@ -266,7 +328,6 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
       }
     }
 
-    // Buscar también en la descripción del producto
     for (var producto in productos) {
       final descripcionLower = producto.descripcion.toLowerCase();
       final palabrasDescripcion = descripcionLower.split(' ');
@@ -283,32 +344,27 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
     return null;
   }
 
-  /// Busca el producto en el carrito actual
   CarritoItem? _buscarProductoEnCarrito(
     String mensaje,
     List<CarritoItem> carrito,
   ) {
     final mensajeLower = mensaje.toLowerCase();
 
-    // Buscar en todos los mensajes recientes (últimos 5)
     final mensajesRecientes = _mensajes.reversed.take(5).toList();
     final textoCompleto = mensajesRecientes
         .map((m) => m['mensaje'] ?? '')
         .join(' ')
         .toLowerCase();
 
-    // Buscar producto en el carrito por nombre
     for (var item in carrito) {
       final nombreLower = item.producto.nombre.toLowerCase();
       final palabrasProducto = nombreLower.split(' ');
 
-      // Buscar coincidencias
       if (textoCompleto.contains(nombreLower) ||
           mensajeLower.contains(nombreLower)) {
         return item;
       }
 
-      // Buscar por palabras clave (ej: "arroz" encuentra "Arroz Premium")
       for (var palabra in palabrasProducto) {
         if (palabra.length > 3 &&
             (textoCompleto.contains(palabra) ||
@@ -321,96 +377,143 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
     return null;
   }
 
-  /// Extrae la cantidad de la conversación reciente (por defecto 1)
-  int _extraerCantidadDeConversacion() {
-    // PRIMERO: Buscar en el último mensaje del usuario (más reciente y preciso)
-    final mensajesUsuario = _mensajes
-        .where((m) => m['tipo'] == 'user')
-        .toList();
+  Map<String, dynamic> _extraerCantidadDeConversacion(
+    String mensajeUsuario,
+    Producto producto,
+  ) {
+    final mensajeLower = mensajeUsuario.toLowerCase();
+    final unidadLower = producto.unidad.toLowerCase();
 
-    if (mensajesUsuario.isNotEmpty) {
-      final ultimoMensajeUsuario = mensajesUsuario.last['mensaje'] ?? '';
-      final ultimoMensajeLower = ultimoMensajeUsuario.toLowerCase();
+    final unidadesPorPeso = [
+      'kg',
+      'kilo',
+      'kilos',
+      'gramo',
+      'gramos',
+      'g',
+      'libra',
+      'libras',
+      'lb',
+      'lbs',
+    ];
+    final esProductoPorPeso = unidadesPorPeso.any(
+      (u) => unidadLower.contains(u),
+    );
 
-      // Buscar números con unidades en el último mensaje del usuario
-      final regex = RegExp(
-        r'(\d+)\s*(kilo|kg|litro|l|botella|paquete|docena|unidad|unidades)',
-      );
-      final match = regex.firstMatch(ultimoMensajeLower);
+    final regexDinero = RegExp(
+      r'(\d+(?:\.\d+)?)\s*(?:bs|boliviano|bolivianos|b\.?s\.?|b\.?o\.?s\.?)',
+      caseSensitive: false,
+    );
+    final matchDinero = regexDinero.firstMatch(mensajeLower);
 
-      if (match != null) {
-        final cantidad = int.tryParse(match.group(1) ?? '1') ?? 1;
-        if (cantidad > 0 && cantidad <= 100) {
-          // Validar cantidad razonable
-          return cantidad;
+    if (matchDinero != null && !esProductoPorPeso) {
+      final cantidadDinero =
+          double.tryParse(matchDinero.group(1) ?? '0') ?? 0.0;
+      if (cantidadDinero > 0 && producto.precio > 0) {
+        final cantidadUnidades = (cantidadDinero / producto.precio).floor();
+        if (cantidadUnidades > 0 && cantidadUnidades <= 1000) {
+          return {
+            'cantidad': cantidadUnidades,
+            'esPorDinero': true,
+            'cantidadDinero': cantidadDinero,
+          };
         }
       }
-
-      // Buscar palabras específicas en el último mensaje del usuario
-      if (ultimoMensajeLower.contains('un kilo') ||
-          ultimoMensajeLower.contains('1 kilo') ||
-          ultimoMensajeLower.contains('un kg') ||
-          ultimoMensajeLower.contains('1 kg')) {
-        return 1;
-      }
-      if (ultimoMensajeLower.contains('dos kilos') ||
-          ultimoMensajeLower.contains('2 kilos') ||
-          ultimoMensajeLower.contains('dos kg') ||
-          ultimoMensajeLower.contains('2 kg')) {
-        return 2;
-      }
-      if (ultimoMensajeLower.contains('tres kilos') ||
-          ultimoMensajeLower.contains('3 kilos') ||
-          ultimoMensajeLower.contains('tres kg') ||
-          ultimoMensajeLower.contains('3 kg')) {
-        return 3;
-      }
-
-      // Buscar solo números simples (1-10) en el último mensaje
-      final regexNumeroSimple = RegExp(r'\b([1-9]|10)\b');
-      final matchNumero = regexNumeroSimple.firstMatch(ultimoMensajeLower);
-      if (matchNumero != null) {
-        final cantidad = int.tryParse(matchNumero.group(1) ?? '1') ?? 1;
-        if (cantidad > 0 && cantidad <= 10) {
-          return cantidad;
-        }
-      }
-
-      // Buscar palabras como "un", "una", "dos", "tres" SOLO en el último mensaje
-      if (ultimoMensajeLower.contains(RegExp(r'\bun\b')) ||
-          ultimoMensajeLower.contains(RegExp(r'\buna\b'))) {
-        return 1;
-      }
-      if (ultimoMensajeLower.contains(RegExp(r'\bdos\b'))) return 2;
-      if (ultimoMensajeLower.contains(RegExp(r'\btres\b'))) return 3;
-      if (ultimoMensajeLower.contains(RegExp(r'\bcuatro\b'))) return 4;
-      if (ultimoMensajeLower.contains(RegExp(r'\bcinco\b'))) return 5;
     }
 
-    // Si no se encuentra nada en el último mensaje del usuario, buscar en mensajes recientes
-    // pero solo en mensajes del usuario, NO en mensajes del bot
-    final mensajesUsuarioRecientes = _mensajes
-        .where((m) => m['tipo'] == 'user')
-        .toList()
-        .reversed
-        .take(3)
-        .map((m) => m['mensaje'] ?? '')
-        .join(' ')
-        .toLowerCase();
+    if (esProductoPorPeso) {
+      final regexMedio = RegExp(
+        r'(medio|media)\s*(?:kilo|kg)',
+        caseSensitive: false,
+      );
+      if (regexMedio.hasMatch(mensajeLower)) {
+        return {
+          'cantidad': 1,
+          'esPorDinero': false,
+          'cantidadDinero': null,
+          'cantidadPeso': 0.5,
+          'unidadPeso': 'kilo',
+        };
+      }
 
-    final regexGlobal = RegExp(
+      final regexCuarto = RegExp(
+        r'(cuarto|cuarta)\s*(?:kilo|kg)',
+        caseSensitive: false,
+      );
+      if (regexCuarto.hasMatch(mensajeLower)) {
+        return {
+          'cantidad': 1,
+          'esPorDinero': false,
+          'cantidadDinero': null,
+          'cantidadPeso': 0.25,
+          'unidadPeso': 'kilo',
+        };
+      }
+
+      final regexTresCuartos = RegExp(
+        r'(tres\s*cuartos|3/4|tres\s*cuartas)\s*(?:kilo|kg)',
+        caseSensitive: false,
+      );
+      if (regexTresCuartos.hasMatch(mensajeLower)) {
+        return {
+          'cantidad': 1,
+          'esPorDinero': false,
+          'cantidadDinero': null,
+          'cantidadPeso': 0.75,
+          'unidadPeso': 'kilo',
+        };
+      }
+
+      final regexKilos = RegExp(
+        r'(\d+(?:\.\d+)?)\s*(?:kilo|kg|kilos)',
+        caseSensitive: false,
+      );
+      final matchKilos = regexKilos.firstMatch(mensajeLower);
+      if (matchKilos != null) {
+        final cantidadKilos =
+            double.tryParse(matchKilos.group(1) ?? '1') ?? 1.0;
+        if (cantidadKilos > 0 && cantidadKilos <= 100) {
+          return {
+            'cantidad': 1,
+            'esPorDinero': false,
+            'cantidadDinero': null,
+            'cantidadPeso': cantidadKilos,
+            'unidadPeso': 'kilo',
+          };
+        }
+      }
+    }
+
+    final regexCantidad = RegExp(
       r'(\d+)\s*(kilo|kg|litro|l|botella|paquete|docena|unidad|unidades)',
     );
-    final matchGlobal = regexGlobal.firstMatch(mensajesUsuarioRecientes);
+    final matchCantidad = regexCantidad.firstMatch(mensajeLower);
 
-    if (matchGlobal != null) {
-      final cantidad = int.tryParse(matchGlobal.group(1) ?? '1') ?? 1;
+    if (matchCantidad != null) {
+      final cantidad = int.tryParse(matchCantidad.group(1) ?? '1') ?? 1;
       if (cantidad > 0 && cantidad <= 100) {
-        return cantidad;
+        return {
+          'cantidad': cantidad,
+          'esPorDinero': false,
+          'cantidadDinero': null,
+        };
       }
     }
 
-    return 1; // Por defecto 1
+    final regexNumeroSimple = RegExp(r'\b(\d+)\b');
+    final matchNumero = regexNumeroSimple.firstMatch(mensajeLower);
+    if (matchNumero != null) {
+      final cantidad = int.tryParse(matchNumero.group(1) ?? '1') ?? 1;
+      if (cantidad > 0 && cantidad <= 100) {
+        return {
+          'cantidad': cantidad,
+          'esPorDinero': false,
+          'cantidadDinero': null,
+        };
+      }
+    }
+
+    return {'cantidad': 1, 'esPorDinero': false, 'cantidadDinero': null};
   }
 
   void _scrollToBottom() {

@@ -45,18 +45,17 @@ app.*.map.json
 /android/app/release
 
 # API Keys and sensitive configuration
-# NOTA: Como el repositorio es privado, gemini_config.dart puede subirse
-# pero es mejor usar variables de entorno en producción
-
-# Environment variables
+# ⚠️ IMPORTANTE: Estos archivos NO deben subirse a GitHub
 .env
 .env.local
 .env.*.local
 server/.env
 server/.env.local
+server/.env.production
 
 # Node modules
 server/node_modules/
+node_modules/
 
 # Logs
 *.log
@@ -71,3 +70,48 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+
+# Flutter build outputs
+*.apk
+*.aab
+*.ipa
+*.app
+
+# Firebase
+firebase_options.dart
+google-services.json
+GoogleService-Info.plist
+
+# Appwrite (si tienes archivos de configuración local)
+appwrite.json
+
+# Archivos temporales
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# Archivos de desarrollo local (no subir)
+descargas_appwrite/
+EJECUTAR_EN_BLUESTACKS.ps1
+HABILITAR_ADB_BLUESTACKS.md
+SOLUCIONAR_ERROR_DDS.ps1
+SOLUCION_ERROR_DDS.md
+qemu_*.txt
+
+# Archivos de configuración local
+android/local.properties
+*.iml
+la_tienda_el_jichi.iml
+
+# Archivos de test y scripts de desarrollo
+lib/scripts/test_*.dart
+server/test-*.js
+server/productos.json
+
+# Archivos de documentación específicos de desarrollo
+GITHUB_SETUP.md
+GUIA_ENTREVISTA.md
+INICIAR_SERVIDOR.md
+server/DEPLOY.md

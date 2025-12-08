@@ -246,7 +246,7 @@ class _AdminQrConfigScreenState extends State<AdminQrConfigScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Información
+
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
@@ -294,7 +294,6 @@ class _AdminQrConfigScreenState extends State<AdminQrConfigScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Vista previa del QR
                   if (_qrUrl != null) ...[
                     Container(
                       padding: const EdgeInsets.all(20),
@@ -381,7 +380,6 @@ class _AdminQrConfigScreenState extends State<AdminQrConfigScreen> {
                     const SizedBox(height: 24),
                   ],
 
-                  // Botones para subir QR
                   if (_qrUrl == null || _isUploading) ...[
                     if (_isUploading)
                       const Center(

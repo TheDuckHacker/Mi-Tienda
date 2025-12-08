@@ -45,12 +45,10 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
     super.dispose();
   }
 
-  // Agrupar productos por categoría y ordenarlos
   Map<String, List<Producto>> _agruparPorCategoria(List<Producto> productos) {
-    // Ordenar productos alfabéticamente por nombre
+
     productos.sort((a, b) => a.nombre.compareTo(b.nombre));
 
-    // Agrupar por categoría
     final Map<String, List<Producto>> agrupados = {};
     for (var producto in productos) {
       final categoria = producto.categoria.isNotEmpty
@@ -59,7 +57,6 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
       agrupados.putIfAbsent(categoria, () => []).add(producto);
     }
 
-    // Ordenar categorías alfabéticamente
     final categoriasOrdenadas = agrupados.keys.toList()..sort();
     final Map<String, List<Producto>> resultado = {};
     for (var categoria in categoriasOrdenadas) {
@@ -69,7 +66,6 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
     return resultado;
   }
 
-  // Obtener todas las categorías de los productos
   void _actualizarCategorias(List<Producto> productos) {
     _categoriasExistentes.clear();
     for (var producto in productos) {
@@ -136,7 +132,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
             key: _formKey,
             child: Column(
               children: [
-                // Header mejorado
+
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
@@ -207,7 +203,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Sección de Imagen
+
                         Center(
                           child: Column(
                             children: [
@@ -273,7 +269,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                                 ),
                               ),
                               const SizedBox(height: 16),
-                              // URL de imagen
+
                               SizedBox(
                                 width: double.infinity,
                                 child: TextFormField(
@@ -311,7 +307,6 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                         ),
                         const SizedBox(height: 32),
 
-                        // Título de sección
                         Text(
                           'Información del Producto',
                           style: TextStyle(
@@ -323,7 +318,6 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                         ),
                         const SizedBox(height: 16),
 
-                        // Nombre
                         _buildModernTextField(
                           controller: _nombreController,
                           label: 'Nombre del Producto',
@@ -334,7 +328,6 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                         ),
                         const SizedBox(height: 16),
 
-                        // Descripción
                         _buildModernTextField(
                           controller: _descripcionController,
                           label: 'Descripción',
@@ -343,7 +336,6 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                         ),
                         const SizedBox(height: 16),
 
-                        // Categoría
                         _buildModernTextField(
                           controller: _categoriaController,
                           label: 'Categoría',
@@ -354,7 +346,6 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                         ),
                         const SizedBox(height: 24),
 
-                        // Título de sección
                         Text(
                           'Precio e Inventario',
                           style: TextStyle(
@@ -366,7 +357,6 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                         ),
                         const SizedBox(height: 16),
 
-                        // Precio y Stock en fila
                         Row(
                           children: [
                             Expanded(
@@ -379,8 +369,9 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                                       decimal: true,
                                     ),
                                 validator: (value) {
-                                  if (value?.isEmpty ?? true)
+                                  if (value?.isEmpty ?? true) {
                                     return 'Requerido';
+                                  }
                                   if (double.tryParse(value!) == null) {
                                     return 'Número inválido';
                                   }
@@ -396,8 +387,9 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                                 icon: Icons.inventory_2_rounded,
                                 keyboardType: TextInputType.number,
                                 validator: (value) {
-                                  if (value?.isEmpty ?? true)
+                                  if (value?.isEmpty ?? true) {
                                     return 'Requerido';
+                                  }
                                   if (int.tryParse(value!) == null) {
                                     return 'Número inválido';
                                   }
@@ -409,7 +401,6 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                         ),
                         const SizedBox(height: 16),
 
-                        // Unidad
                         _buildModernTextField(
                           controller: _unidadController,
                           label: 'Unidad (kg, litro, botella, etc.)',
@@ -420,7 +411,6 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                         ),
                         const SizedBox(height: 32),
 
-                        // Botones mejorados
                         Row(
                           children: [
                             Expanded(
@@ -503,7 +493,6 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
   Future<void> _guardarProducto() async {
     if (!_formKey.currentState!.validate()) return;
 
-    // Si hay imagen local, priorizar esa sobre la URL
     final imagenUrl = _imagenLocal != null
         ? '' // Se subirá a Storage y se obtendrá la URL
         : (_imagenController.text.trim().isEmpty
@@ -524,7 +513,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
     );
 
     try {
-      // Mostrar indicador de carga
+
       if (mounted) {
         showDialog(
           context: context,
@@ -574,8 +563,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
     } catch (e) {
       if (mounted) {
         Navigator.pop(context); // Cerrar diálogo de carga si está abierto
-        
-        // Extraer mensaje de error más claro
+
         String mensajeError = e.toString();
         if (mensajeError.contains('permisos') || mensajeError.contains('autenticado')) {
           mensajeError = 'No tienes permisos para subir imágenes.\n'
@@ -760,7 +748,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
       body: productos.when(
         data: (listaProductos) => Column(
           children: [
-            // Info del usuario
+
             Container(
               padding: const EdgeInsets.all(16),
               color: AppTheme.primaryYellow.withValues(alpha: 0.2),
@@ -779,7 +767,6 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
               ),
             ),
 
-            // Lista de productos agrupados por categoría
             Expanded(
               child: listaProductos.isEmpty
                   ? Center(
@@ -819,7 +806,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                // Encabezado de categoría
+
                                 Padding(
                                   padding: EdgeInsets.only(
                                     top: categoriaIndex > 0 ? 24 : 0,
@@ -869,7 +856,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                                     ],
                                   ),
                                 ),
-                                // Productos de la categoría
+
                                 ...productos.map(
                                   (producto) => Card(
                                     margin: const EdgeInsets.only(bottom: 8),

@@ -13,30 +13,24 @@ class Productos extends _$Productos {
 
   @override
   Future<List<Producto>> build() async {
-    // Inicializar Appwrite solo una vez
     if (!_appwriteInicializado) {
       _appwriteInicializado = true;
       try {
         await AppwriteService.initialize();
       } catch (e) {
-        print('⚠️ Error inicializando Appwrite: $e');
-        // Continuar con productos locales
+
       }
     }
 
-    // Intentar cargar desde Appwrite
     try {
       final productos = await AppwriteProductosService.cargarProductos();
       if (productos.isNotEmpty) {
-        print('📦 Cargados ${productos.length} productos desde Appwrite');
         return productos;
       }
     } catch (e) {
-      print('⚠️ Error cargando productos desde Appwrite: $e');
+
     }
 
-    // Si no hay productos en Appwrite o hay error, retornar lista vacía
-    print('📦 No hay productos disponibles en Appwrite');
     return [];
   }
 
@@ -46,7 +40,6 @@ class Productos extends _$Productos {
         producto,
         imagenLocal: imagenLocal,
       );
-      // Refrescar el estado
       ref.invalidateSelf();
     } catch (e) {
       throw Exception('Error al agregar producto: $e');
@@ -62,7 +55,6 @@ class Productos extends _$Productos {
         producto,
         imagenLocal: imagenLocal,
       );
-      // Refrescar el estado
       ref.invalidateSelf();
     } catch (e) {
       throw Exception('Error al actualizar producto: $e');
@@ -72,7 +64,6 @@ class Productos extends _$Productos {
   Future<void> eliminarProducto(String productoId) async {
     try {
       await AppwriteProductosService.eliminarProducto(productoId);
-      // Refrescar el estado
       ref.invalidateSelf();
     } catch (e) {
       throw Exception('Error al eliminar producto: $e');
@@ -108,7 +99,6 @@ Future<Map<String, dynamic>> precioGemini(
   Ref ref,
   String nombreProducto,
 ) async {
-  // Usa la configuración de Gemini
   final service = GeminiService();
   return await service.consultarPrecio(nombreProducto);
 }

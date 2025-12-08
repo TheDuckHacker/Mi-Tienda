@@ -35,19 +35,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     try {
       final auth = ref.read(authProvider.notifier);
-      // El método retorna el usuario directamente, usarlo en lugar de leer del provider
+
       final usuario = await auth.iniciarSesionConEmail(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
 
       if (mounted) {
-        // Usar el usuario retornado directamente
+
         print(
           '🔍 Usuario después del login: ${usuario.email}, rol: ${usuario.rol}, esAdmin: ${usuario.esAdmin}',
           );
 
-        // Redirigir según el rol
         if (usuario.esAdmin) {
           Navigator.pushAndRemoveUntil(
             context,
@@ -65,13 +64,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } catch (e) {
       if (mounted) {
         String mensajeError = e.toString();
-        
-        // Mejorar mensajes de error
+
         if (mensajeError.contains('no está registrado') || 
             mensajeError.contains('user-not-found') ||
             mensajeError.contains('Usuario no encontrado') ||
             mensajeError.contains('no encontrado')) {
-          // Si es admin@jichi.com, sugerir que se registre
+
           if (_emailController.text.trim().toLowerCase() == 'admin@jichi.com') {
             mensajeError =
                 'El usuario admin@jichi.com no existe.\n\nPor favor, regístrate primero:\n1. Cambia a la pestaña "Registrarse"\n2. Ingresa admin@jichi.com y una contraseña\n3. Serás creado como administrador automáticamente';
@@ -82,7 +80,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         } else if (mensajeError.contains('contraseña incorrecta') || 
                    mensajeError.contains('wrong-password') ||
                    mensajeError.contains('Contraseña incorrecta')) {
-          // Si es admin@jichi.com, dar instrucciones específicas
+
           if (_emailController.text.trim().toLowerCase() == 'admin@jichi.com') {
             mensajeError =
                 'Contraseña incorrecta para admin@jichi.com.\n\nSi no recuerdas la contraseña:\n1. Elimina el usuario en Appwrite Console\n2. Regístrate de nuevo con una contraseña nueva';
@@ -100,7 +98,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         } else if (mensajeError.contains('Credenciales inválidas') ||
                    mensajeError.contains('Email o contraseña incorrectos') ||
                    mensajeError.contains('invalid credentials')) {
-          // Si es admin@jichi.com, dar instrucciones específicas
+
           if (_emailController.text.trim().toLowerCase() == 'admin@jichi.com') {
             mensajeError =
                 'El usuario admin@jichi.com no existe o la contraseña es incorrecta.\n\nSi es la primera vez:\n1. Cambia a la pestaña "Registrarse"\n2. Ingresa admin@jichi.com y una contraseña\n\nSi ya te registraste:\n1. Verifica que la contraseña sea correcta';
@@ -114,7 +112,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           mensajeError =
               'Credenciales inválidas o expiradas.\nPor favor, intenta de nuevo o regístrate.';
         } else {
-          // Remover "Exception: " del mensaje si está presente
+
           mensajeError = mensajeError.replaceAll('Exception: ', '');
         }
 
@@ -152,7 +150,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     try {
       final auth = ref.read(authProvider.notifier);
-      // El método retorna el usuario directamente, usarlo en lugar de leer del provider
+
       final usuario = await auth.registrarConEmail(
         email: _emailController.text.trim(),
         password: _passwordController.text,
@@ -163,8 +161,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         print(
           '🔍 Usuario después del registro: ${usuario.email}, rol: ${usuario.rol}, esAdmin: ${usuario.esAdmin}',
         );
-        
-        // Verificar si es administrador y redirigir al panel de admin
+
         if (usuario.esAdmin) {
           print('✅ Redirigiendo a AdminDashboardScreen');
           Navigator.pushAndRemoveUntil(
@@ -183,13 +180,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } catch (e) {
       if (mounted) {
-        // Extraer el mensaje de error sin el prefijo "Exception: "
+
         String errorMessage = e.toString();
         if (errorMessage.startsWith('Exception: ')) {
           errorMessage = errorMessage.substring(11);
         }
-        
-        // Si el mensaje indica que el usuario ya existe, agregar botón para cambiar a "Iniciar Sesión"
+
         final bool mostrarBotonIniciarSesion =
             errorMessage.contains('Ya existe una cuenta') ||
             errorMessage.contains('usa "Iniciar Sesión"');
@@ -223,14 +219,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     try {
       final auth = ref.read(authProvider.notifier);
-      // Crear usuario invitado directamente sin pedir nombre
+
       await auth.iniciarSesionInvitado();
 
-      // Esperar un momento para que el estado se actualice
       await Future.delayed(const Duration(milliseconds: 200));
 
       if (mounted) {
-        // Verificar que el usuario se haya creado correctamente
+
         final usuario = ref.read(authProvider);
         if (usuario != null) {
           Navigator.pushReplacement(
@@ -238,7 +233,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             MaterialPageRoute(builder: (_) => const HomeScreen()),
           );
         } else {
-          // Si no se creó, mostrar error
+
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
@@ -252,7 +247,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         }
       }
     } catch (e) {
-      // Si hay un error, mostrarlo al usuario
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -290,7 +285,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Logo/Título moderno
+
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
@@ -325,7 +320,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                       const SizedBox(height: 32),
 
-                      // Toggle Login/Registro moderno
                       Container(
                         decoration: BoxDecoration(
                           color: AppTheme.backgroundColor,
@@ -407,7 +401,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                       const SizedBox(height: 24),
 
-                      // Campo Nombre (solo en registro)
                       if (!_isLogin) ...[
                         TextFormField(
                           controller: _nombreController,
@@ -429,7 +422,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const SizedBox(height: 16),
                       ],
 
-                      // Campo Email
                       TextFormField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
@@ -449,7 +441,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Campo Password
                       TextFormField(
                         controller: _passwordController,
                         obscureText: true,
@@ -472,7 +463,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                       const SizedBox(height: 24),
 
-                      // Botón Principal moderno
                       SizedBox(
                         width: double.infinity,
                         height: 52,
@@ -511,7 +501,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                       const SizedBox(height: 20),
 
-                      // Divider moderno
                       Row(
                         children: [
                           Expanded(child: Divider(color: AppTheme.borderColor)),
@@ -530,7 +519,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                       const SizedBox(height: 20),
 
-                      // Botón Invitado moderno
                       SizedBox(
                         width: double.infinity,
                         height: 52,

@@ -11,7 +11,7 @@ class ClienteProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final usuario = ref.watch(authProvider);
-    // Debug: verificar qué nombre tiene el usuario
+
     print('👤 [PERFIL] Usuario actual: ${usuario?.nombre ?? "null"}');
     print('👤 [PERFIL] Email: ${usuario?.email ?? "null"}');
     print('👤 [PERFIL] ID: ${usuario?.id ?? "null"}');
@@ -48,7 +48,7 @@ class ClienteProfileScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
-                // Avatar y nombre
+
                 Container(
                   decoration: BoxDecoration(
                     gradient: AppTheme.primaryGradient,
@@ -130,8 +130,7 @@ class ClienteProfileScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 24),
 
-                // Opciones (solo para clientes y administradores)
-                // Los invitados NO pueden ver pedidos ni favoritos
+
                 if (usuario?.esCliente == true || usuario?.esAdmin == true) ...[
                   _buildOptionCard(
                     context,
@@ -180,7 +179,6 @@ class ClienteProfileScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 24),
 
-                // Botón cerrar sesión
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(

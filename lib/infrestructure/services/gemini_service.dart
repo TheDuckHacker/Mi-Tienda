@@ -8,7 +8,6 @@ class GeminiService {
 
   GeminiService({String? apiKey}) : apiKey = apiKey ?? GeminiConfig.apiKey;
 
-  /// Consulta el precio de un producto usando Gemini AI
   Future<Map<String, dynamic>> consultarPrecio(String nombreProducto) async {
     try {
       final prompt =
@@ -40,19 +39,17 @@ Responde en formato JSON con:
       final content =
           response.data['candidates'][0]['content']['parts'][0]['text'];
 
-      // Intentar parsear JSON de la respuesta
       try {
-        // Limpiar el texto para extraer JSON
+
         final jsonMatch = RegExp(r'\{[^}]+\}').firstMatch(content);
         if (jsonMatch != null) {
-          // Aquí podrías parsear el JSON si Gemini devuelve formato válido
-          // Por ahora retornamos un precio estimado
+
+
         }
       } catch (e) {
-        // Si no se puede parsear, usar precio por defecto
+
       }
 
-      // Precio estimado basado en el producto (esto es temporal)
       final preciosEstimados = _obtenerPrecioEstimado(nombreProducto);
 
       return {
@@ -63,7 +60,7 @@ Responde en formato JSON con:
         'observaciones': 'Precio estimado basado en análisis de mercado',
       };
     } catch (e) {
-      // En caso de error, retornar precio por defecto
+
       final preciosEstimados = _obtenerPrecioEstimado(nombreProducto);
       return {
         'precio': preciosEstimados['precio'],
@@ -78,7 +75,6 @@ Responde en formato JSON con:
   Map<String, dynamic> _obtenerPrecioEstimado(String nombreProducto) {
     final nombreLower = nombreProducto.toLowerCase();
 
-    // Precios estimados para productos comunes
     if (nombreLower.contains('soda') || nombreLower.contains('gaseosa')) {
       return {'precio': 8.50, 'unidad': 'litro'};
     } else if (nombreLower.contains('azúcar')) {

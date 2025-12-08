@@ -2,27 +2,23 @@ import 'package:appwrite/appwrite.dart';
 import '../config/appwrite_config.dart';
 import '../infrestructure/services/appwrite_service.dart';
 
-/// Script para probar la conexión con Appwrite y obtener información de las colecciones
 Future<void> testAppwriteConnection() async {
   print('🔍 Probando conexión con Appwrite...\n');
   
   try {
-    // Inicializar Appwrite
+
     await AppwriteService.initialize();
     print('✅ Appwrite inicializado correctamente\n');
-    
-    // Intentar obtener información de las colecciones
+
     print('📡 Intentando obtener información de las colecciones...\n');
-    
-    // Nota: No podemos listar colecciones directamente desde el cliente
-    // sin autenticación, pero podemos intentar acceder a documentos específicos
-    // para verificar que las colecciones existen
-    
-    // Probar conexión con usuarios
+
+
+
+
     print('📦 Probando colección: usuarios');
     print('   Collection ID configurado: ${AppwriteConfig.usuariosCollectionId}');
     try {
-      // Intentar listar documentos (esto fallará si el ID es incorrecto)
+
       final usuarios = await AppwriteService.databases.listDocuments(
         databaseId: AppwriteConfig.databaseId,
         collectionId: AppwriteConfig.usuariosCollectionId,
@@ -45,8 +41,7 @@ Future<void> testAppwriteConnection() async {
     }
     
     print('');
-    
-    // Probar conexión con productos
+
     print('📦 Probando colección: productos');
     print('   Collection ID configurado: ${AppwriteConfig.productosCollectionId}');
     try {
@@ -72,8 +67,7 @@ Future<void> testAppwriteConnection() async {
     }
     
     print('');
-    
-    // Probar conexión con pedidos
+
     print('📦 Probando colección: pedidos');
     print('   Collection ID configurado: ${AppwriteConfig.pedidosCollectionId}');
     try {

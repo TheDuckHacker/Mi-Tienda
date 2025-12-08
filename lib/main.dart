@@ -10,30 +10,22 @@ import 'provides/auth_provider.dart';
 import 'infrestructure/services/appwrite_service.dart';
 
 void main() async {
-  // Manejar errores no capturados para evitar crashes
   FlutterError.onError = (FlutterErrorDetails details) {
     FlutterError.presentError(details);
-    print('❌ Error de Flutter: ${details.exception}');
-    print('Stack: ${details.stack}');
+    print('Error de Flutter: ${details.exception}');
   };
 
-  // Manejar errores de la zona asíncrona
   PlatformDispatcher.instance.onError = (error, stack) {
-    print('❌ Error no capturado: $error');
-    print('Stack: $stack');
-    return true; // Indica que el error fue manejado
+    print('Error no capturado: $error');
+    return true;
   };
 
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Inicializar Appwrite ANTES de correr la app para que esté listo
-  // La inicialización es rápida y no debería bloquear significativamente
   try {
     await AppwriteService.initialize();
-    print('✅ Appwrite inicializado correctamente');
   } catch (e) {
-    print('⚠️ Error inicializando Appwrite: $e');
-    // Continuar sin Appwrite - la app debe funcionar en modo local
+    print('Error inicializando Appwrite: $e');
   }
 
   runApp(const ProviderScope(child: MyApp()));
@@ -66,10 +58,7 @@ class _AuthWrapperState extends ConsumerState<AuthWrapper> {
   @override
   void initState() {
     super.initState();
-    // Reducir tiempo de splash screen para mejor UX (de 1000ms a 600ms)
-    // Pre-cargar el provider mientras se muestra el splash
     Future.microtask(() {
-      // Inicializar el provider en paralelo
       ref.read(authProvider);
     });
 
@@ -84,20 +73,16 @@ class _AuthWrapperState extends ConsumerState<AuthWrapper> {
 
   @override
   Widget build(BuildContext context) {
-    // Mostrar splash screen inicialmente
     if (_showSplash) {
       return const SplashScreen();
     }
 
-    // Usar ref.watch de forma optimizada - solo se reconstruye cuando cambia el usuario
     final usuario = ref.watch(authProvider);
 
-    // Mostrar login si no hay usuario
     if (usuario == null) {
       return const LoginScreen();
     }
 
-    // Redirigir según el rol del usuario
     if (usuario.esAdmin) {
       return const AdminDashboardScreen();
     } else {

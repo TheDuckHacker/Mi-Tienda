@@ -115,7 +115,7 @@ class _RecetaCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header con gradiente mejorado
+
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -158,13 +158,13 @@ class _RecetaCard extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 12),
-            // Descripción
+
             Text(
               receta.descripcion,
               style: Theme.of(context).textTheme.bodyLarge,
             ),
             const SizedBox(height: 16),
-            // Ingredientes
+
             Text(
               'Ingredientes:',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -194,7 +194,7 @@ class _RecetaCard extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            // Instrucciones
+
             ExpansionTile(
               title: Text(
                 'Instrucciones (${receta.porciones} porciones)',
@@ -208,7 +208,7 @@ class _RecetaCard extends ConsumerWidget {
               ],
             ),
             const Divider(),
-            // Botón agregar al carrito
+
             Center(
               child: Container(
                 decoration: BoxDecoration(
@@ -254,7 +254,6 @@ class _RecetaCard extends ConsumerWidget {
     final productos = productosAsync.value ?? [];
     final carritoNotifier = ref.read(carritoProvider.notifier);
 
-    // Buscar productos y agregarlos al carrito
     for (var ingrediente in receta.ingredientes) {
       final producto = productos.firstWhere(
         (p) =>

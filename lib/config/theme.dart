@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  // Colores principales - Modernos y minimalistas
+
   static const Color primaryRed = Color(0xFFE63946); // Rojo vibrante
   static const Color primaryYellow = Color(0xFFFFD60A); // Amarillo dorado
   static const Color darkRed = Color(0xFFC1121F);
@@ -9,7 +9,6 @@ class AppTheme {
   static const Color orangeAccent = Color(0xFFFF6B35);
   static const Color greenSuccess = Color(0xFF06A77D);
 
-  // Colores modernos minimalistas
   static const Color backgroundColor = Color(0xFFFAFAFA); // Fondo más suave
   static const Color surfaceColor = Color(0xFFFFFFFF);
   static const Color textDark = Color(0xFF1D1D1F); // Negro más suave
@@ -17,7 +16,6 @@ class AppTheme {
   static const Color borderColor = Color(0xFFE5E5EA); // Bordes sutiles
   static const Color shadowColor = Color(0x1A000000); // Sombras suaves
 
-  // Gradientes modernos y sutiles
   static const LinearGradient primaryGradient = LinearGradient(
     colors: [Color(0xFFE63946), Color(0xFFFF6B6B)],
     begin: Alignment.topLeft,
@@ -30,7 +28,6 @@ class AppTheme {
     end: Alignment.bottomRight,
   );
 
-  // Sombra moderna y sutil
   static List<BoxShadow> get cardShadow => [
     BoxShadow(
       color: shadowColor,

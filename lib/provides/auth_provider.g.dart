@@ -1,13 +1,11 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
+
 
 part of 'auth_provider.dart';
 
-// **************************************************************************
-// RiverpodGenerator
-// **************************************************************************
 
-// GENERATED CODE - DO NOT MODIFY BY HAND
-// ignore_for_file: type=lint, type=warning
+
+
+
 
 @ProviderFor(Auth)
 const authProvider = AuthProvider._();
@@ -31,7 +29,6 @@ final class AuthProvider extends $NotifierProvider<Auth, Usuario?> {
   @override
   Auth create() => Auth();
 
-  /// {@macro riverpod.override_with_value}
   Override overrideWithValue(Usuario? value) {
     return $ProviderOverride(
       origin: this,

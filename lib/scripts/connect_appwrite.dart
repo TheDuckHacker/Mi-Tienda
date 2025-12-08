@@ -2,17 +2,15 @@ import 'package:appwrite/appwrite.dart';
 import '../config/appwrite_config.dart';
 import '../infrestructure/services/appwrite_service.dart';
 
-/// Script para conectarse a Appwrite y verificar la configuración
 Future<void> connectToAppwrite() async {
   print('🔗 Conectando a Appwrite...\n');
   
   try {
-    // Inicializar Appwrite
+
     print('📡 Inicializando cliente de Appwrite...');
     await AppwriteService.initialize();
     print('✅ Cliente inicializado correctamente\n');
-    
-    // Verificar configuración
+
     print('📋 Configuración actual:');
     print('   Endpoint: ${AppwriteConfig.endpoint}');
     print('   Project ID: ${AppwriteConfig.projectId}');
@@ -21,11 +19,10 @@ Future<void> connectToAppwrite() async {
     print('   Usuarios Collection: ${AppwriteConfig.usuariosCollectionId}');
     print('   Productos Collection: ${AppwriteConfig.productosCollectionId}');
     print('   Pedidos Collection: ${AppwriteConfig.pedidosCollectionId}\n');
-    
-    // Probar conexión con la base de datos
+
     print('🔍 Probando conexión con la base de datos...');
     try {
-      // Intentar listar documentos de usuarios (con límite 1 para no cargar mucho)
+
       final usuarios = await AppwriteService.databases.listDocuments(
         databaseId: AppwriteConfig.databaseId,
         collectionId: AppwriteConfig.usuariosCollectionId,
@@ -48,8 +45,7 @@ Future<void> connectToAppwrite() async {
     }
     
     print('');
-    
-    // Probar conexión con productos
+
     print('🔍 Probando conexión con productos...');
     try {
       final productos = await AppwriteService.databases.listDocuments(
@@ -73,8 +69,7 @@ Future<void> connectToAppwrite() async {
     }
     
     print('');
-    
-    // Probar conexión con pedidos
+
     print('🔍 Probando conexión con pedidos...');
     try {
       final pedidos = await AppwriteService.databases.listDocuments(

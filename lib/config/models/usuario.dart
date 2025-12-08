@@ -28,12 +28,12 @@ class Usuario {
   }
 
   factory Usuario.fromJson(Map<String, dynamic> json) {
-    // Manejar fechaCreacion que puede venir como String (ISO) o Timestamp (Firestore)
+
     DateTime fechaCreacionParsed;
     if (json['fechaCreacion'] is String) {
       fechaCreacionParsed = DateTime.parse(json['fechaCreacion'] as String);
     } else if (json['fechaCreacion'] != null) {
-      // Es un Timestamp de Firestore
+
       fechaCreacionParsed = (json['fechaCreacion'] as dynamic).toDate();
     } else {
       fechaCreacionParsed = DateTime.now();

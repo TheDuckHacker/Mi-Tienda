@@ -1,54 +1,48 @@
 import 'dart:io';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
-/// Configuración del servidor Node.js
 class ServerConfig {
-  // ⚠️ IMPORTANTE: Reemplaza esta URL con la URL de tu servidor desplegado en Render
-  // Ejemplo: 'https://mi-tienda-server.onrender.com'
-  // Obtén esta URL después de desplegar en Render
+  // ⚠️ IMPORTANTE: Actualiza esta URL con la URL de tu servidor en Render
+  // Ejemplo: https://la-tienda-server.onrender.com
   static const String _cloudUrl = 'https://TU-SERVIDOR-AQUI.onrender.com';
 
-  // URL base del servidor Node.js
-  // Modo producción: usa la URL de la nube
-  // Modo desarrollo: detecta automáticamente según la plataforma
   static String get baseUrl {
-    // Si estás en modo debug y quieres probar localmente, descomenta esto:
-    // if (kDebugMode) {
-    //   if (Platform.isAndroid) {
-    //     return 'http://10.0.2.2:3000'; // Para emulador Android
-    //   }
-    //   return 'http://localhost:3000'; // Para Windows, Web, iOS
-    // }
+    // Si la URL de cloud está configurada y no es el placeholder, usarla
+    if (!_cloudUrl.contains('TU-SERVIDOR-AQUI')) {
+      return _cloudUrl;
+    }
 
-    // Para producción, siempre usar la URL de la nube
-    // ⚠️ NO OLVIDES REEMPLAZAR 'TU-SERVIDOR-AQUI' con tu URL real
-    if (_cloudUrl.contains('TU-SERVIDOR-AQUI')) {
-      if (kDebugMode) {
-        print(
-          '⚠️ ADVERTENCIA: Configura la URL del servidor en server_config.dart',
-        );
-        print('⚠️ Usando URL local por defecto');
+    // En web, intentar usar la URL de producción o localhost
+    if (kIsWeb) {
+      // En producción web, debería usar la URL de Render
+      // Puedes configurarlo como variable de entorno en el build
+      const webUrl = String.fromEnvironment(
+        'SERVER_URL',
+        defaultValue: 'http://localhost:3000',
+      );
+      return webUrl;
+    }
+
+    // Para desarrollo local en móvil/desktop
+    if (Platform.isAndroid) {
+      const androidUrl = String.fromEnvironment(
+        'ANDROID_SERVER_URL',
+        defaultValue: 'http://10.0.2.2:3000',
+      );
+      if (androidUrl != 'http://10.0.2.2:3000') {
+        return androidUrl;
       }
-      // Fallback a local si no está configurado
-      if (Platform.isAndroid) {
-        return 'http://10.0.2.2:3000';
-      }
+      // IP local para desarrollo (ajusta según tu red)
+      return 'http://192.168.0.131:3000';
+    }
+
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
       return 'http://localhost:3000';
     }
 
-    return _cloudUrl;
+    // Default
+    return 'http://localhost:3000';
   }
 
-  // URL completa del endpoint del chatbot
   static String get chatbotUrl => '$baseUrl/api/chatbot';
-
-  // Método para obtener la URL actual (útil para debugging)
-  static void printCurrentConfig() {
-    if (kDebugMode) {
-      print('📡 ServerConfig - Plataforma: ${Platform.operatingSystem}');
-      print('📡 ServerConfig - baseUrl: $baseUrl');
-      print('📡 ServerConfig - chatbotUrl: $chatbotUrl');
-      print('📡 ServerConfig - Modo: ${kDebugMode ? "DEBUG" : "PRODUCCIÓN"}');
-    }
-  }
 }

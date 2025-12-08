@@ -73,7 +73,6 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
       return;
     }
 
-    // Mostrar advertencia si es invitado
     if (esInvitado) {
       final continuar = await showDialog<bool>(
         context: context,
@@ -148,8 +147,7 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
     final total = ref.read(carritoTotalProvider);
     final ahora = DateTime.now();
 
-    // Si paga en tienda: RESERVADO (debe recoger en máximo 1 hora y media - productos perecederos)
-    // Si paga por QR: COMPLETADO (pago inmediato)
+
     final estado = _metodoPago == MetodoPago.efectivo
         ? EstadoPedido.reservado
         : EstadoPedido.completado;
@@ -158,7 +156,6 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
         ? ahora.add(const Duration(hours: 1, minutes: 30)) // 1.5 horas
         : null;
 
-    // Crear pedido
     final pedido = Pedido(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       items: carrito,
@@ -174,11 +171,10 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
       clienteId: usuario?.id, // Guardar ID del usuario si está registrado
     );
 
-    // Guardar pedido en Appwrite
     if (_appwriteInicializado) {
       try {
         await AppwritePedidosService.crearPedido(pedido);
-        // Pedido guardado exitosamente
+
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -192,10 +188,8 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
       }
     }
 
-    // Limpiar carrito
     ref.read(carritoProvider.notifier).limpiarCarrito();
 
-    // Navegar a la pantalla de factura
     if (mounted) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (context) => FacturaScreen(pedido: pedido)),
@@ -209,7 +203,6 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
     final total = ref.watch(carritoTotalProvider);
     final usuario = ref.watch(authProvider);
 
-    // Si el usuario tiene nombre y el campo está vacío, pre-llenarlo
     if (usuario?.nombre != null &&
         usuario!.nombre!.isNotEmpty &&
         _nombreController.text.isEmpty &&
@@ -274,7 +267,7 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Resumen del pedido
+
                   Card(
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -351,7 +344,7 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  // Información del cliente
+
                   Card(
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -410,7 +403,7 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  // Método de pago
+
                   Card(
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -501,7 +494,7 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
                     ),
                   ),
                   const SizedBox(height: 32),
-                  // Botón confirmar pedido
+
                   SizedBox(
                     width: double.infinity,
                     height: 56,
