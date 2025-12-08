@@ -1,12 +1,13 @@
 library;
 
 class GeminiConfig {
-  // ⚠️ IMPORTANTE: La API key debe configurarse como variable de entorno
-  // En desarrollo local, usa: String.fromEnvironment('GEMINI_API_KEY')
-  // En producción (Render), se configura en las variables de entorno del servidor
+  // ⚠️ IMPORTANTE: Para producción, configura GEMINI_API_KEY como variable de entorno
+  // En desarrollo local, puedes usar el valor por defecto
+  // Para compilar con API key: flutter run --dart-define=GEMINI_API_KEY=tu_api_key
   static const String apiKey = String.fromEnvironment(
     'GEMINI_API_KEY',
-    defaultValue: '', // Vacío por defecto - debe configurarse en variables de entorno
+    defaultValue:
+        'AIzaSyDn2kRpdSX4LVJhFPJswD3WoZgwp8lCtbk', // Solo para desarrollo local
   );
   static const String baseUrl =
       'https://generativelanguage.googleapis.com/v1beta';

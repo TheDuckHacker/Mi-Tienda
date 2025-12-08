@@ -57,6 +57,9 @@ server/.env.production
 lib/config/gemini_config.local.dart
 lib/config/appwrite_config.local.dart
 
+# Scripts de test con API keys
+server/test-gemini.js
+
 # Node modules
 server/node_modules/
 node_modules/
