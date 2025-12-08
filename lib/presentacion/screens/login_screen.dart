@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/theme.dart';
 import '../../provides/auth_provider.dart';
@@ -265,21 +266,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isWeb = kIsWeb;
+    final maxWidth = isWeb ? 500.0 : double.infinity;
+    
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: AppTheme.borderColor, width: 1),
-                boxShadow: AppTheme.elevatedShadow,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(32),
+            padding: EdgeInsets.all(isWeb ? 40 : 24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: AppTheme.borderColor, width: 1),
+                  boxShadow: AppTheme.elevatedShadow,
+                ),
+                child: Padding(
+                  padding: EdgeInsets.all(isWeb ? 48 : 32),
                 child: Form(
                   key: _formKey,
                   child: Column(
