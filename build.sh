@@ -2,8 +2,10 @@
 set -e
 
 echo "📦 Instalando Flutter..."
-# Descargar Flutter
-curl -L https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.9.2-stable.tar.xz | tar xJ
+# Descargar Flutter usando git (más confiable)
+if [ ! -d "flutter" ]; then
+  git clone --depth 1 --branch stable https://github.com/flutter/flutter.git
+fi
 
 # Agregar Flutter al PATH
 export PATH="$PWD/flutter/bin:$PATH"
@@ -18,4 +20,3 @@ echo "🔨 Construyendo aplicación web..."
 flutter build web --release --base-href /
 
 echo "✅ Build completado!"
-
