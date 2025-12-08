@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 class ServerConfig {
   // ⚠️ IMPORTANTE: Actualiza esta URL con la URL de tu servidor en Render
   // Ejemplo: https://la-tienda-server.onrender.com
-  static const String _cloudUrl = 'https://TU-SERVIDOR-AQUI.onrender.com';
+  static const String _cloudUrl = 'https://mi-tienda-ae2j.onrender.com';
 
   static String get baseUrl {
     // Si la URL de cloud está configurada y no es el placeholder, usarla
@@ -25,20 +25,20 @@ class ServerConfig {
 
     // Para desarrollo local en móvil/desktop
     if (Platform.isAndroid) {
-      const androidUrl = String.fromEnvironment(
-        'ANDROID_SERVER_URL',
-        defaultValue: 'http://10.0.2.2:3000',
-      );
-      if (androidUrl != 'http://10.0.2.2:3000') {
-        return androidUrl;
-      }
+        const androidUrl = String.fromEnvironment(
+          'ANDROID_SERVER_URL',
+          defaultValue: 'http://10.0.2.2:3000',
+        );
+        if (androidUrl != 'http://10.0.2.2:3000') {
+          return androidUrl;
+        }
       // IP local para desarrollo (ajusta según tu red)
-      return 'http://192.168.0.131:3000';
-    }
+        return 'http://192.168.0.131:3000';
+      }
 
     if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-      return 'http://localhost:3000';
-    }
+        return 'http://localhost:3000';
+      }
 
     // Default
     return 'http://localhost:3000';
