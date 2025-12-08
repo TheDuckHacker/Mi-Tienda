@@ -2,6 +2,8 @@
 
 Aplicación completa de gestión de tienda con panel de administración web y móvil, integrada con Appwrite y servidor Node.js para IA.
 
+> **Repositorio:** [TheDuckHacker/Mi-Tienda](https://github.com/TheDuckHacker/Mi-Tienda)
+
 ## 📱 Características
 
 - ✅ **Aplicación Móvil Flutter** (Android/iOS)
@@ -31,6 +33,15 @@ Este proyecto está configurado para desplegarse en Render con dos servicios:
 
 ### 1. Subir Proyecto a GitHub
 
+**Opción A: Usar el script automatizado (Recomendado)**
+
+```powershell
+# En PowerShell
+.\SUBIR_A_GITHUB.ps1
+```
+
+**Opción B: Manualmente**
+
 ```bash
 # Inicializar git (si no está inicializado)
 git init
@@ -41,11 +52,13 @@ git add .
 # Hacer commit inicial
 git commit -m "Initial commit: La Tienda El Jichi"
 
-# Crear repositorio en GitHub y conectar
-git remote add origin https://github.com/TU_USUARIO/la_tienda_el_jichi.git
+# Conectar con GitHub (el repositorio ya existe)
+git remote add origin https://github.com/TheDuckHacker/Mi-Tienda.git
 git branch -M main
 git push -u origin main
 ```
+
+**⚠️ Importante:** Después de subir, haz el repositorio privado en GitHub (Settings > Danger Zone > Make private)
 
 ### 2. Configurar Variables de Entorno
 
