@@ -12,15 +12,10 @@ class ServerConfig {
       return _cloudUrl;
     }
 
-    // En web, intentar usar la URL de producción o localhost
+    // En web, usar la URL de Render (producción)
     if (kIsWeb) {
-      // En producción web, debería usar la URL de Render
-      // Puedes configurarlo como variable de entorno en el build
-      const webUrl = String.fromEnvironment(
-        'SERVER_URL',
-        defaultValue: 'http://localhost:3000',
-      );
-      return webUrl;
+      // En producción web, usar la URL de Render
+      return _cloudUrl;
     }
 
     // Para desarrollo local en móvil/desktop
