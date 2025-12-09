@@ -147,11 +147,16 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
     final total = ref.read(carritoTotalProvider);
     final ahora = DateTime.now();
 
+    // TODOS los pedidos inician como RESERVADOS
+    // - Pago en efectivo: se mantiene RESERVADO hasta que el admin lo marque como COMPLETADO
+    // - Pago por QR: se mantiene RESERVADO hasta que:
+    //   1. El cliente confirme el pago (pagoConfirmado = true)
+    //   2. El administrador verifique el pago (pagoVerificadoPorAdmin = true)
+    //   3. El administrador lo marque como COMPLETADO
+    // Solo el administrador puede cambiar el estado a COMPLETADO
+    final estado = EstadoPedido.reservado;
 
-    final estado = _metodoPago == MetodoPago.efectivo
-        ? EstadoPedido.reservado
-        : EstadoPedido.completado;
-
+    // Solo los pagos en efectivo tienen fecha límite de recogida
     final fechaLimiteRecogida = _metodoPago == MetodoPago.efectivo
         ? ahora.add(const Duration(hours: 1, minutes: 30)) // 1.5 horas
         : null;
@@ -171,10 +176,13 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
       clienteId: usuario?.id, // Guardar ID del usuario si está registrado
     );
 
+    Pedido pedidoFinal = pedido;
+    
     if (_appwriteInicializado) {
       try {
-        await AppwritePedidosService.crearPedido(pedido);
-
+        // Crear el pedido en Appwrite y obtener el pedido con el ID real
+        pedidoFinal = await AppwritePedidosService.crearPedido(pedido);
+        print('✅ Pedido creado en Appwrite con ID: ${pedidoFinal.id}');
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -192,7 +200,7 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
 
     if (mounted) {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => FacturaScreen(pedido: pedido)),
+        MaterialPageRoute(builder: (context) => FacturaScreen(pedido: pedidoFinal)),
       );
     }
   }

@@ -115,6 +115,10 @@ class AppwritePedidosService {
 
   static Future<Pedido> obtenerPedidoPorId(String pedidoId) async {
     try {
+      if (pedidoId.isEmpty) {
+        throw Exception('El ID del pedido está vacío');
+      }
+
       final response = await AppwriteService.databases.getDocument(
         databaseId: AppwriteConfig.databaseId,
         collectionId: AppwriteConfig.pedidosCollectionId,
@@ -125,8 +129,18 @@ class AppwritePedidosService {
       data['id'] = response.$id;
       return Pedido.fromJson(data);
     } on AppwriteException catch (e) {
+      if (e.code == 404 || e.message?.contains('could not be found') == true) {
+        throw Exception(
+          'El pedido con ID "$pedidoId" no existe en la base de datos. '
+          'Puede que haya sido eliminado o nunca se haya creado correctamente.',
+        );
+      }
       throw Exception('Error obteniendo pedido: ${e.message}');
     } catch (e) {
+      if (e.toString().contains('could not be found') ||
+          e.toString().contains('no existe')) {
+        rethrow;
+      }
       throw Exception('Error obteniendo pedido: $e');
     }
   }
@@ -172,7 +186,22 @@ class AppwritePedidosService {
 
   static Future<Pedido> confirmarPago(String pedidoId) async {
     try {
+      if (pedidoId.isEmpty) {
+        throw Exception('El ID del pedido está vacío. No se puede confirmar el pago.');
+      }
+
+      // Primero verificar que el pedido existe
       final pedido = await obtenerPedidoPorId(pedidoId);
+      
+      // Verificar que el pedido no esté ya completado o cancelado
+      if (pedido.estado == EstadoPedido.completado) {
+        throw Exception('Este pedido ya fue completado. No se puede confirmar el pago nuevamente.');
+      }
+      
+      if (pedido.estado == EstadoPedido.cancelado) {
+        throw Exception('Este pedido fue cancelado. No se puede confirmar el pago.');
+      }
+
       final pedidoActualizado = pedido.copyWith(
         pagoConfirmado: true,
         fechaConfirmacionPago: DateTime.now(),
@@ -192,6 +221,12 @@ class AppwritePedidosService {
 
       return pedidoActualizado;
     } on AppwriteException catch (e) {
+      if (e.code == 404 || e.message?.contains('could not be found') == true) {
+        throw Exception(
+          'El pedido con ID "$pedidoId" no existe en la base de datos. '
+          'Puede que haya sido eliminado o nunca se haya creado correctamente.',
+        );
+      }
       if (e.message?.contains('Unknown attribute') == true ||
           e.message?.contains('pagoConfirmado') == true) {
         throw Exception(
@@ -203,6 +238,13 @@ class AppwritePedidosService {
       }
       throw Exception('Error confirmando pago: ${e.message}');
     } catch (e) {
+      // Si el error ya es descriptivo (viene de obtenerPedidoPorId), re-lanzarlo
+      if (e.toString().contains('no existe') ||
+          e.toString().contains('eliminado') ||
+          e.toString().contains('cancelado') ||
+          e.toString().contains('completado')) {
+        rethrow;
+      }
       throw Exception('Error confirmando pago: $e');
     }
   }

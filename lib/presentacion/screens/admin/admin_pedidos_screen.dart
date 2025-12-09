@@ -54,6 +54,30 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
     }
   }
 
+  /// Obtiene pedidos filtrados según el estado, excluyendo los que deben estar en "Pagos Pendientes"
+  Future<List<Pedido>> _obtenerPedidosFiltrados(EstadoPedido estado) async {
+    final todosLosPedidos = await AppwritePedidosService.obtenerPedidos();
+    
+    return todosLosPedidos.where((pedido) {
+      // Si el estado no coincide, excluir
+      if (pedido.estado != estado) return false;
+      
+      // Si es estado RESERVADO, excluir los pagos por QR que ya fueron confirmados
+      // (esos deben aparecer solo en "Pagos Pendientes")
+      if (estado == EstadoPedido.reservado) {
+        // Excluir: pago por QR que ya fue confirmado por el cliente
+        // (pero aún no verificado por admin, por eso está en Pagos Pendientes)
+        if (pedido.metodoPago == MetodoPago.qr && 
+            pedido.pagoConfirmado && 
+            !pedido.pagoVerificadoPorAdmin) {
+          return false; // Este pedido debe estar en "Pagos Pendientes", no en "Reservados"
+        }
+      }
+      
+      return true;
+    }).toList();
+  }
+
   String _formatearMensajeError(String error) {
     final errorLower = error.toLowerCase();
     
@@ -265,7 +289,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
 
   Widget _buildPedidosList(EstadoPedido estado) {
     return FutureBuilder<List<Pedido>>(
-      future: AppwritePedidosService.obtenerPedidos(),
+      future: _obtenerPedidosFiltrados(estado),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
@@ -343,7 +367,8 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
           );
         }
 
-        final pedidos = snapshot.data!.where((p) => p.estado == estado).toList()
+        // Los pedidos ya vienen filtrados desde _obtenerPedidosFiltrados
+        final pedidos = snapshot.data!
           ..sort((a, b) => b.fechaCreacion.compareTo(a.fechaCreacion));
 
         if (pedidos.isEmpty) {

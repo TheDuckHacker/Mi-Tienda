@@ -189,6 +189,10 @@ class AppwriteAuthService {
               'rol': rolFinal,
               'fechaCreacion': DateTime.now().toIso8601String(),
             },
+            permissions: [
+              Permission.read(Role.user(user.$id)),
+              Permission.write(Role.user(user.$id)),
+            ],
           );
         } on AppwriteException catch (e) {
           if (e.code == 404) {
@@ -197,7 +201,33 @@ class AppwriteAuthService {
             );
           }
 
-          if (e.code == 409) {}
+          // Si el documento ya existe (409), intentar actualizarlo
+          if (e.code == 409) {
+            try {
+              print('⚠️ Usuario ya existe en DB, actualizando datos...');
+              await AppwriteService.databases.updateDocument(
+                databaseId: AppwriteConfig.databaseId,
+                collectionId: AppwriteConfig.usuariosCollectionId,
+                documentId: user.$id,
+                data: {
+                  'email': email,
+                  'nombre': nombre,
+                  'rol': rolFinal,
+                },
+              );
+              print('✅ Usuario actualizado correctamente');
+            } catch (updateError) {
+              print('⚠️ Error al actualizar usuario existente: $updateError');
+              // Continuar, el usuario se cargará correctamente en iniciarSesionConEmail
+            }
+          } else {
+            // Para otros errores, lanzar excepción
+            print('⚠️ Error al crear documento de usuario: ${e.message}');
+            // No lanzar excepción aquí, dejar que iniciarSesionConEmail intente cargar el usuario
+          }
+        } catch (e) {
+          print('⚠️ Error inesperado al crear documento: $e');
+          // Continuar, el usuario se cargará correctamente en iniciarSesionConEmail
         }
 
         return await iniciarSesionConEmail(email: email, password: password);
@@ -474,9 +504,11 @@ class AppwriteAuthService {
           Permission.write(Role.user(user.$id)),
         ],
       );
-    } catch (e) {
-      if (esAdmin) {
+    } on AppwriteException catch (e) {
+      // Si el documento ya existe (409), actualizarlo
+      if (e.code == 409) {
         try {
+          print('⚠️ Usuario ya existe en DB (_crearUsuarioEnDB), actualizando de invitado a cliente...');
           await AppwriteService.databases.updateDocument(
             databaseId: AppwriteConfig.databaseId,
             collectionId: AppwriteConfig.usuariosCollectionId,
@@ -484,12 +516,54 @@ class AppwriteAuthService {
             data: {
               'email': email,
               'nombre': name,
-              'rol': 'admin',
-              'fechaCreacion': DateTime.now().toIso8601String(),
+              'rol': rol, // Actualizar el rol (de 'invitado' a 'cliente' o 'admin')
             },
           );
-        } catch (updateError) {}
+          print('✅ Usuario actualizado correctamente de invitado a $rol');
+        } catch (updateError) {
+          print('⚠️ Error al actualizar usuario existente: $updateError');
+          // Si es admin, intentar actualizar el rol específicamente
+          if (esAdmin) {
+            try {
+              await AppwriteService.databases.updateDocument(
+                databaseId: AppwriteConfig.databaseId,
+                collectionId: AppwriteConfig.usuariosCollectionId,
+                documentId: user.$id,
+                data: {
+                  'rol': 'admin',
+                },
+              );
+            } catch (adminUpdateError) {
+              print('⚠️ Error al actualizar rol de admin: $adminUpdateError');
+            }
+          }
+        }
+      } else if (e.code == 404) {
+        throw Exception(
+          'La colección de usuarios no existe en Appwrite. Por favor, verifica el ID de la colección.',
+        );
+      } else {
+        // Para otros errores, si es admin intentar actualizar
+        if (esAdmin) {
+          try {
+            await AppwriteService.databases.updateDocument(
+              databaseId: AppwriteConfig.databaseId,
+              collectionId: AppwriteConfig.usuariosCollectionId,
+              documentId: user.$id,
+              data: {
+                'email': email,
+                'nombre': name,
+                'rol': 'admin',
+              },
+            );
+          } catch (updateError) {
+            print('⚠️ Error al actualizar usuario admin: $updateError');
+          }
+        }
       }
+    } catch (e) {
+      // Si no es AppwriteException, solo loguear
+      print('⚠️ Error inesperado al crear usuario en DB: $e');
     }
 
     return Usuario(

@@ -108,10 +108,29 @@ class _FacturaScreenState extends State<FacturaScreen> {
           _isConfirmandoPago = false;
         });
 
+        String mensajeError = 'Error al confirmar pago';
+        final errorString = e.toString();
+        
+        if (errorString.contains('no existe') || 
+            errorString.contains('could not be found')) {
+          mensajeError = 'El pedido no se encuentra en la base de datos. '
+              'Puede que haya sido eliminado o no se haya creado correctamente.';
+        } else if (errorString.contains('ya fue completado')) {
+          mensajeError = 'Este pedido ya fue completado anteriormente.';
+        } else if (errorString.contains('cancelado')) {
+          mensajeError = 'Este pedido fue cancelado. No se puede confirmar el pago.';
+        } else if (errorString.contains('Unknown attribute') ||
+                   errorString.contains('pagoConfirmado')) {
+          mensajeError = 'Error de configuración: Los campos de pago no están configurados en Appwrite.';
+        } else {
+          mensajeError = 'Error al confirmar pago: ${e.toString()}';
+        }
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error al confirmar pago: $e'),
+            content: Text(mensajeError),
             backgroundColor: AppTheme.darkRed,
+            duration: const Duration(seconds: 5),
           ),
         );
       }
