@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:appwrite/appwrite.dart';
 import 'appwrite_service.dart';
 import '../../config/appwrite_config.dart';
@@ -7,17 +7,8 @@ class AppwriteQrService {
   static const String qrFileName = 'admin_qr.jpg';
   static const String qrFileId = 'admin_qr_payment';
 
-  static Future<String> subirQr(String rutaLocal) async {
-    final file = File(rutaLocal);
-
+  static Future<String> subirQr(Uint8List bytes) async {
     try {
-      if (!await file.exists()) {
-        throw Exception('El archivo no existe: $rutaLocal');
-      }
-
-      final bytes = await file.readAsBytes();
-
-      // Eliminar archivo previo si existe antes de subir
       await eliminarQr();
 
       await AppwriteService.storage.createFile(
@@ -36,7 +27,6 @@ class AppwriteQrService {
             bucketId: AppwriteConfig.storageBucketId,
             fileId: qrFileId,
           );
-          final bytes = await file.readAsBytes();
           await AppwriteService.storage.createFile(
             bucketId: AppwriteConfig.storageBucketId,
             fileId: qrFileId,

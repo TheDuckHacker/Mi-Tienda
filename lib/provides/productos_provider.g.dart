@@ -1,11 +1,13 @@
-
+// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'productos_provider.dart';
 
+// **************************************************************************
+// RiverpodGenerator
+// **************************************************************************
 
-
-
-
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
 
 @ProviderFor(Productos)
 const productosProvider = ProductosProvider._();
@@ -31,7 +33,7 @@ final class ProductosProvider
   Productos create() => Productos();
 }
 
-String _$productosHash() => r'7eb53c1fbc9931ea10c04dc4ff21036444da9c03';
+String _$productosHash() => r'79eb47ee1b9ef347a4cc4d544690c193a0adf07e';
 
 abstract class _$Productos extends $AsyncNotifier<List<Producto>> {
   FutureOr<List<Producto>> build();

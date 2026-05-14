@@ -1,7 +1,7 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'dart:io';
 import '../../../config/theme.dart';
 import '../../../provides/productos_provider.dart';
 import '../../../provides/auth_provider.dart';
@@ -26,7 +26,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
   final _categoriaController = TextEditingController();
   final _imagenController = TextEditingController();
   final _nuevaCategoriaController = TextEditingController();
-  String? _imagenLocal;
+  Uint8List? _imagenBytes;
   final ImagePicker _picker = ImagePicker();
   Producto? _productoEditando;
   String? _categoriaSeleccionada;
@@ -78,8 +78,9 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
   Future<void> _seleccionarImagen() async {
     final XFile? imagen = await _picker.pickImage(source: ImageSource.gallery);
     if (imagen != null) {
+      final bytes = await imagen.readAsBytes();
       setState(() {
-        _imagenLocal = imagen.path;
+        _imagenBytes = bytes;
       });
     }
   }
@@ -93,7 +94,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
     _categoriaController.clear();
     _nuevaCategoriaController.clear();
     _imagenController.clear();
-    _imagenLocal = null;
+    _imagenBytes = null;
     _productoEditando = null;
     _categoriaSeleccionada = null;
   }
@@ -221,13 +222,13 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                                     ),
                                     boxShadow: AppTheme.cardShadow,
                                   ),
-                                  child: _imagenLocal != null
+                                  child: _imagenBytes != null
                                       ? ClipRRect(
                                           borderRadius: BorderRadius.circular(
                                             18,
                                           ),
-                                          child: Image.file(
-                                            File(_imagenLocal!),
+                                          child: Image.memory(
+                                            _imagenBytes!,
                                             fit: BoxFit.cover,
                                           ),
                                         )
@@ -493,7 +494,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
   Future<void> _guardarProducto() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final imagenUrl = _imagenLocal != null
+    final imagenUrl = _imagenBytes != null
         ? '' // Se subirá a Storage y se obtendrá la URL
         : (_imagenController.text.trim().isEmpty
               ? 'https://via.placeholder.com/400'
@@ -527,12 +528,12 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
       if (_productoEditando == null) {
         await productosNotifier.agregarProducto(
           producto,
-          imagenLocal: _imagenLocal,
+          imagenBytes: _imagenBytes,
         );
       } else {
         await productosNotifier.actualizarProducto(
           producto,
-          imagenLocal: _imagenLocal,
+          imagenBytes: _imagenBytes,
         );
       }
 

@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:appwrite/appwrite.dart';
 import 'appwrite_service.dart';
 import '../../config/appwrite_config.dart';
@@ -13,9 +13,9 @@ class AppwriteProductosService {
       );
 
       return response.documents.map((doc) {
-            final data = Map<String, dynamic>.from(doc.data);
-            data['id'] = doc.$id;
-            return Producto.fromJson(data);
+        final data = Map<String, dynamic>.from(doc.data);
+        data['id'] = doc.$id;
+        return Producto.fromJson(data);
       }).toList();
     } on AppwriteException catch (e) {
       if (e.code == 404) {
@@ -29,22 +29,20 @@ class AppwriteProductosService {
 
   static Future<Producto> agregarProducto(
     Producto producto, {
-    String? imagenLocal,
+    Uint8List? imagenBytes,
   }) async {
     try {
       String imagenUrl = producto.imagen;
 
-      if (imagenLocal != null) {
+      if (imagenBytes != null) {
         try {
-          imagenUrl = await _subirImagen(producto.id, imagenLocal);
+          imagenUrl = await _subirImagen(producto.id, imagenBytes);
         } catch (e) {
           if (e.toString().contains('permisos') ||
               e.toString().contains('autenticado')) {
             rethrow;
           }
-          imagenUrl = producto.imagen.isNotEmpty
-              ? producto.imagen
-              : 'https://via.placeholder.com/400';
+          imagenUrl = producto.imagen.isNotEmpty ? producto.imagen : '';
         }
       }
 
@@ -59,7 +57,7 @@ class AppwriteProductosService {
         data: productoJson,
         permissions: [
           Permission.read(Role.any()),
-          Permission.write(Role.any()),
+          Permission.write(Role.users()),
         ],
       );
 
@@ -73,15 +71,17 @@ class AppwriteProductosService {
 
   static Future<Producto> actualizarProducto(
     Producto producto, {
-    String? imagenLocal,
+    Uint8List? imagenBytes,
   }) async {
     try {
       String imagenUrl = producto.imagen;
 
-      if (imagenLocal != null) {
+      if (imagenBytes != null) {
         try {
-          imagenUrl = await _subirImagen(producto.id, imagenLocal);
-        } catch (e) {}
+          imagenUrl = await _subirImagen(producto.id, imagenBytes);
+        } catch (e) {
+          // mantener la imagen actual si falla la subida
+        }
       }
 
       final productoConImagen = producto.copyWith(imagen: imagenUrl);
@@ -123,7 +123,7 @@ class AppwriteProductosService {
 
   static Future<String> _subirImagen(
     String productoId,
-    String rutaLocal,
+    Uint8List bytes,
   ) async {
     try {
       try {
@@ -132,12 +132,6 @@ class AppwriteProductosService {
         throw Exception('Debes estar autenticado para subir imágenes.');
       }
 
-      final file = File(rutaLocal);
-      if (!await file.exists()) {
-        throw Exception('El archivo de imagen no existe');
-      }
-
-      final bytes = await file.readAsBytes();
       final nombreArchivo = 'productos/$productoId.jpg';
 
       final response = await AppwriteService.storage.createFile(

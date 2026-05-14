@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../config/theme.dart';
@@ -62,7 +63,8 @@ class _AdminQrConfigScreenState extends State<AdminQrConfigScreen> {
       );
 
       if (imagen != null) {
-        await _subirQr(imagen.path);
+        final bytes = await imagen.readAsBytes();
+        await _subirQr(bytes);
       }
     } catch (e) {
       if (mounted) {
@@ -86,7 +88,8 @@ class _AdminQrConfigScreenState extends State<AdminQrConfigScreen> {
       );
 
       if (imagen != null) {
-        await _subirQr(imagen.path);
+        final bytes = await imagen.readAsBytes();
+        await _subirQr(bytes);
       }
     } catch (e) {
       if (mounted) {
@@ -100,14 +103,14 @@ class _AdminQrConfigScreenState extends State<AdminQrConfigScreen> {
     }
   }
 
-  Future<void> _subirQr(String rutaLocal) async {
+  Future<void> _subirQr(Uint8List bytes) async {
     setState(() {
       _isUploading = true;
     });
 
     try {
       await AppwriteService.initialize();
-      final url = await AppwriteQrService.subirQr(rutaLocal);
+      final url = await AppwriteQrService.subirQr(bytes);
 
       if (mounted) {
         setState(() {

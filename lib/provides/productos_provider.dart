@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../config/models/producto.dart';
 import '../infrestructure/services/gemini_service.dart';
@@ -17,11 +18,11 @@ class Productos extends _$Productos {
     }
   }
 
-  Future<void> agregarProducto(Producto producto, {String? imagenLocal}) async {
+  Future<void> agregarProducto(Producto producto, {Uint8List? imagenBytes}) async {
     try {
       await AppwriteProductosService.agregarProducto(
         producto,
-        imagenLocal: imagenLocal,
+        imagenBytes: imagenBytes,
       );
       ref.invalidateSelf();
     } catch (e) {
@@ -31,12 +32,12 @@ class Productos extends _$Productos {
 
   Future<void> actualizarProducto(
     Producto producto, {
-    String? imagenLocal,
+    Uint8List? imagenBytes,
   }) async {
     try {
       await AppwriteProductosService.actualizarProducto(
         producto,
-        imagenLocal: imagenLocal,
+        imagenBytes: imagenBytes,
       );
       ref.invalidateSelf();
     } catch (e) {
