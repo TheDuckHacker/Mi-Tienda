@@ -27,7 +27,7 @@ class AppwriteSesionesService {
       data['id'] = document.$id;
       return SesionUsuario.fromJson(data);
     } catch (e) {
-      print('⚠️ Error registrando sesión: $e');
+      // ignorar error de sesión
       rethrow;
     }
   }
@@ -45,7 +45,7 @@ class AppwriteSesionesService {
         },
       );
     } catch (e) {
-      print('⚠️ Error cerrando sesión: $e');
+      // ignorar error al cerrar sesión
     }
   }
 
@@ -71,7 +71,6 @@ class AppwriteSesionesService {
           })
           .toList();
     } catch (e) {
-      print('⚠️ Error obteniendo sesiones: $e');
       return [];
     }
   }
@@ -96,7 +95,6 @@ class AppwriteSesionesService {
           })
           .toList();
     } catch (e) {
-      print('⚠️ Error obteniendo todas las sesiones: $e');
       return [];
     }
   }
@@ -121,7 +119,6 @@ class AppwriteSesionesService {
           })
           .toList();
     } catch (e) {
-      print('⚠️ Error obteniendo sesiones activas: $e');
       return [];
     }
   }
@@ -154,7 +151,6 @@ class AppwriteSesionesService {
         'ultimaSesion': ultimaSesion,
       };
     } catch (e) {
-      print('⚠️ Error obteniendo estadísticas: $e');
       return {
         'totalSesiones': 0,
         'sesionesActivas': 0,
@@ -203,7 +199,6 @@ class AppwriteSesionesService {
 
       return usuariosIds.toList();
     } catch (e) {
-      print('⚠️ Error obteniendo usuarios conectados: $e');
       return [];
     }
   }
@@ -217,7 +212,6 @@ class AppwriteSesionesService {
         documentId: sesionId,
       );
     } catch (e) {
-      print('⚠️ Error eliminando sesión: $e');
       rethrow;
     }
   }
@@ -230,11 +224,9 @@ class AppwriteSesionesService {
         try {
           await eliminarSesion(sesion.id);
         } catch (e) {
-          print('⚠️ Error eliminando sesión ${sesion.id}: $e');
         }
       }
     } catch (e) {
-      print('⚠️ Error eliminando sesiones del usuario: $e');
       rethrow;
     }
   }
@@ -247,11 +239,9 @@ class AppwriteSesionesService {
         try {
           await eliminarSesion(sesion.id);
         } catch (e) {
-          print('⚠️ Error eliminando sesión ${sesion.id}: $e');
         }
       }
     } catch (e) {
-      print('⚠️ Error eliminando todas las sesiones: $e');
       rethrow;
     }
   }
@@ -268,11 +258,9 @@ class AppwriteSesionesService {
         try {
           await eliminarSesion(sesion.id);
         } catch (e) {
-          print('⚠️ Error eliminando sesión ${sesion.id}: $e');
         }
       }
     } catch (e) {
-      print('⚠️ Error eliminando sesiones antiguas: $e');
       rethrow;
     }
   }

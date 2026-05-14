@@ -44,7 +44,6 @@ class _AdminQrConfigScreenState extends State<AdminQrConfigScreen> {
         });
       }
     } catch (e) {
-      print('⚠️ Error verificando QR: $e');
       if (mounted) {
         setState(() {
           _isChecking = false;

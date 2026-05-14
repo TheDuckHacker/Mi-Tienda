@@ -40,7 +40,6 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
         });
       }
     } catch (e) {
-      print('⚠️ Error inicializando Appwrite: $e');
     }
   }
 
@@ -54,64 +53,55 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
     }
   }
 
-  /// Obtiene pedidos filtrados según el estado, excluyendo los que deben estar en "Pagos Pendientes"
   Future<List<Pedido>> _obtenerPedidosFiltrados(EstadoPedido estado) async {
     final todosLosPedidos = await AppwritePedidosService.obtenerPedidos();
-    
+
     return todosLosPedidos.where((pedido) {
-      // Si el estado no coincide, excluir
       if (pedido.estado != estado) return false;
-      
-      // Si es estado RESERVADO, excluir los pagos por QR que ya fueron confirmados
-      // (esos deben aparecer solo en "Pagos Pendientes")
+
       if (estado == EstadoPedido.reservado) {
-        // Excluir: pago por QR que ya fue confirmado por el cliente
-        // (pero aún no verificado por admin, por eso está en Pagos Pendientes)
-        if (pedido.metodoPago == MetodoPago.qr && 
-            pedido.pagoConfirmado && 
+        if (pedido.metodoPago == MetodoPago.qr &&
+            pedido.pagoConfirmado &&
             !pedido.pagoVerificadoPorAdmin) {
-          return false; // Este pedido debe estar en "Pagos Pendientes", no en "Reservados"
+          return false;
         }
       }
-      
+
       return true;
     }).toList();
   }
 
   String _formatearMensajeError(String error) {
     final errorLower = error.toLowerCase();
-    
+
     if (errorLower.contains('connection closed') ||
         errorLower.contains('connection') && errorLower.contains('closed')) {
       return 'Error de conexión con el servidor. Verifica tu conexión a internet e intenta nuevamente.';
     }
-    
+
     if (errorLower.contains('timeout') || errorLower.contains('timed out')) {
       return 'La solicitud tardó demasiado. Verifica tu conexión a internet e intenta nuevamente.';
     }
-    
+
     if (errorLower.contains('network') || errorLower.contains('no internet')) {
       return 'Sin conexión a internet. Verifica tu conexión e intenta nuevamente.';
     }
-    
+
     if (errorLower.contains('clientexception')) {
       return 'Error de conexión. Por favor, verifica tu conexión a internet e intenta nuevamente.';
     }
-    
-    // Si el error contiene información técnica, extraer solo la parte relevante
+
     if (error.contains('Exception:')) {
       final partes = error.split('Exception:');
       if (partes.length > 1) {
         final mensaje = partes[1].trim();
-        // Limpiar URLs y detalles técnicos
         if (mensaje.contains('uri=')) {
           return 'Error de conexión con el servidor. Por favor, intenta nuevamente.';
         }
         return mensaje;
       }
     }
-    
-    // Mensaje genérico si no se puede identificar el tipo de error
+
     return 'Ocurrió un error al cargar los pedidos. Por favor, intenta nuevamente.';
   }
 
@@ -296,7 +286,9 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
         }
 
         if (snapshot.hasError) {
-          final errorMessage = _formatearMensajeError(snapshot.error.toString());
+          final errorMessage = _formatearMensajeError(
+            snapshot.error.toString(),
+          );
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(24.0),
@@ -321,10 +313,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
                   const SizedBox(height: 8),
                   Text(
                     errorMessage,
-                    style: TextStyle(
-                      color: Colors.grey[700],
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: Colors.grey[700], fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
@@ -367,7 +356,6 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
           );
         }
 
-        // Los pedidos ya vienen filtrados desde _obtenerPedidosFiltrados
         final pedidos = snapshot.data!
           ..sort((a, b) => b.fechaCreacion.compareTo(a.fechaCreacion));
 
@@ -1407,12 +1395,13 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
           SnackBar(
             content: Text(
               pagoRecibido
-                  ? 'Pago marcado como verificado'
-                  : 'Pago marcado como no recibido',
+                  ? '✅ Pago verificado. El pedido ha sido marcado como COMPLETADO.'
+                  : '❌ Pago no recibido. El pedido ha sido marcado como CANCELADO.',
             ),
             backgroundColor: pagoRecibido
                 ? AppTheme.greenSuccess
                 : AppTheme.darkRed,
+            duration: const Duration(seconds: 3),
           ),
         );
         setState(() {});

@@ -36,7 +36,7 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
         });
       }
     } catch (e) {
-      print('⚠️ Error inicializando Appwrite: $e');
+      // ignorar, se reintentará al primer uso
     }
   }
 
@@ -140,25 +140,17 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
       );
 
       if (continuar != true) {
-        return; // El usuario canceló
+        return;
       }
     }
 
     final total = ref.read(carritoTotalProvider);
     final ahora = DateTime.now();
 
-    // TODOS los pedidos inician como RESERVADOS
-    // - Pago en efectivo: se mantiene RESERVADO hasta que el admin lo marque como COMPLETADO
-    // - Pago por QR: se mantiene RESERVADO hasta que:
-    //   1. El cliente confirme el pago (pagoConfirmado = true)
-    //   2. El administrador verifique el pago (pagoVerificadoPorAdmin = true)
-    //   3. El administrador lo marque como COMPLETADO
-    // Solo el administrador puede cambiar el estado a COMPLETADO
     final estado = EstadoPedido.reservado;
 
-    // Solo los pagos en efectivo tienen fecha límite de recogida
     final fechaLimiteRecogida = _metodoPago == MetodoPago.efectivo
-        ? ahora.add(const Duration(hours: 1, minutes: 30)) // 1.5 horas
+        ? ahora.add(const Duration(hours: 1, minutes: 30))
         : null;
 
     final pedido = Pedido(
@@ -173,16 +165,14 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
       clienteTelefono: _telefonoController.text.trim().isEmpty
           ? null
           : _telefonoController.text.trim(),
-      clienteId: usuario?.id, // Guardar ID del usuario si está registrado
+      clienteId: usuario?.id,
     );
 
     Pedido pedidoFinal = pedido;
-    
+
     if (_appwriteInicializado) {
       try {
-        // Crear el pedido en Appwrite y obtener el pedido con el ID real
         pedidoFinal = await AppwritePedidosService.crearPedido(pedido);
-        print('✅ Pedido creado en Appwrite con ID: ${pedidoFinal.id}');
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -192,7 +182,7 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
             ),
           );
         }
-        return; // No continuar si no se pudo guardar
+        return;
       }
     }
 
@@ -200,7 +190,9 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
 
     if (mounted) {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => FacturaScreen(pedido: pedidoFinal)),
+        MaterialPageRoute(
+          builder: (context) => FacturaScreen(pedido: pedidoFinal),
+        ),
       );
     }
   }
@@ -275,7 +267,6 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-
                   Card(
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -481,7 +472,7 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
                             subtitle: const Padding(
                               padding: EdgeInsets.only(left: 32, top: 4),
                               child: Text(
-                                'Tu pedido quedará COMPLETADO al instante. Puedes recogerlo en cualquier momento.',
+                                'Tu pedido quedará RESERVADO. Escanea el QR, realiza el pago y confirma. El administrador verificará el pago.',
                                 style: TextStyle(fontSize: 12),
                               ),
                             ),

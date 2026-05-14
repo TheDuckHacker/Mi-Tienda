@@ -12,7 +12,8 @@ class ClientePedidosScreen extends ConsumerStatefulWidget {
   const ClientePedidosScreen({super.key});
 
   @override
-  ConsumerState<ClientePedidosScreen> createState() => _ClientePedidosScreenState();
+  ConsumerState<ClientePedidosScreen> createState() =>
+      _ClientePedidosScreenState();
 }
 
 class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
@@ -42,44 +43,40 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
         });
       }
     } catch (e) {
-      print('⚠️ Error inicializando Appwrite: $e');
     }
   }
 
   String _formatearMensajeError(String error) {
     final errorLower = error.toLowerCase();
-    
+
     if (errorLower.contains('connection closed') ||
         errorLower.contains('connection') && errorLower.contains('closed')) {
       return 'Error de conexión con el servidor. Verifica tu conexión a internet e intenta nuevamente.';
     }
-    
+
     if (errorLower.contains('timeout') || errorLower.contains('timed out')) {
       return 'La solicitud tardó demasiado. Verifica tu conexión a internet e intenta nuevamente.';
     }
-    
+
     if (errorLower.contains('network') || errorLower.contains('no internet')) {
       return 'Sin conexión a internet. Verifica tu conexión e intenta nuevamente.';
     }
-    
+
     if (errorLower.contains('clientexception')) {
       return 'Error de conexión. Por favor, verifica tu conexión a internet e intenta nuevamente.';
     }
-    
-    // Si el error contiene información técnica, extraer solo la parte relevante
+
     if (error.contains('Exception:')) {
       final partes = error.split('Exception:');
       if (partes.length > 1) {
         final mensaje = partes[1].trim();
-        // Limpiar URLs y detalles técnicos
         if (mensaje.contains('uri=')) {
           return 'Error de conexión con el servidor. Por favor, intenta nuevamente.';
         }
         return mensaje;
       }
     }
-    
-    // Mensaje genérico si no se puede identificar el tipo de error
+
     return 'Ocurrió un error al cargar los pedidos. Por favor, intenta nuevamente.';
   }
 
@@ -89,14 +86,16 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
 
     if (usuario == null || usuario.email.isEmpty) {
       return Scaffold(
-        appBar: AppBar(
-          title: const Text('Mis Pedidos'),
-        ),
+        appBar: AppBar(title: const Text('Mis Pedidos')),
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.shopping_bag_outlined, size: 64, color: Colors.grey[400]),
+              Icon(
+                Icons.shopping_bag_outlined,
+                size: 64,
+                color: Colors.grey[400],
+              ),
               const SizedBox(height: 16),
               const Text(
                 'Debes iniciar sesión para ver tus pedidos',
@@ -167,7 +166,9 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
         }
 
         if (snapshot.hasError) {
-          final errorMessage = _formatearMensajeError(snapshot.error.toString());
+          final errorMessage = _formatearMensajeError(
+            snapshot.error.toString(),
+          );
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(24.0),
@@ -188,10 +189,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
                   const SizedBox(height: 8),
                   Text(
                     errorMessage,
-                    style: TextStyle(
-                      color: Colors.grey[700],
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: Colors.grey[700], fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
@@ -215,17 +213,22 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
         }
 
         final pedidos = snapshot.data ?? [];
-        final pedidosReservados = pedidos
-            .where((pedido) => pedido.estado == EstadoPedido.reservado)
-            .toList()
-          ..sort((a, b) => b.fechaCreacion.compareTo(a.fechaCreacion));
+        final pedidosReservados =
+            pedidos
+                .where((pedido) => pedido.estado == EstadoPedido.reservado)
+                .toList()
+              ..sort((a, b) => b.fechaCreacion.compareTo(a.fechaCreacion));
 
         if (pedidosReservados.isEmpty) {
           return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.shopping_bag_outlined, size: 64, color: Colors.grey[400]),
+                Icon(
+                  Icons.shopping_bag_outlined,
+                  size: 64,
+                  color: Colors.grey[400],
+                ),
                 const SizedBox(height: 16),
                 const Text(
                   'No tienes pedidos reservados',
@@ -266,7 +269,9 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
         }
 
         if (snapshot.hasError) {
-          final errorMessage = _formatearMensajeError(snapshot.error.toString());
+          final errorMessage = _formatearMensajeError(
+            snapshot.error.toString(),
+          );
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(24.0),
@@ -287,10 +292,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
                   const SizedBox(height: 8),
                   Text(
                     errorMessage,
-                    style: TextStyle(
-                      color: Colors.grey[700],
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: Colors.grey[700], fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
@@ -314,17 +316,22 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
         }
 
         final pedidos = snapshot.data ?? [];
-        final pedidosCompletados = pedidos
-            .where((pedido) => pedido.estado == EstadoPedido.completado)
-            .toList()
-          ..sort((a, b) => b.fechaCreacion.compareTo(a.fechaCreacion));
+        final pedidosCompletados =
+            pedidos
+                .where((pedido) => pedido.estado == EstadoPedido.completado)
+                .toList()
+              ..sort((a, b) => b.fechaCreacion.compareTo(a.fechaCreacion));
 
         if (pedidosCompletados.isEmpty) {
           return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.check_circle_outline, size: 64, color: Colors.grey[400]),
+                Icon(
+                  Icons.check_circle_outline,
+                  size: 64,
+                  color: Colors.grey[400],
+                ),
                 const SizedBox(height: 16),
                 const Text(
                   'No tienes pedidos completados',
@@ -365,7 +372,9 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
         }
 
         if (snapshot.hasError) {
-          final errorMessage = _formatearMensajeError(snapshot.error.toString());
+          final errorMessage = _formatearMensajeError(
+            snapshot.error.toString(),
+          );
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(24.0),
@@ -386,10 +395,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
                   const SizedBox(height: 8),
                   Text(
                     errorMessage,
-                    style: TextStyle(
-                      color: Colors.grey[700],
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: Colors.grey[700], fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
@@ -413,10 +419,11 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
         }
 
         final pedidos = snapshot.data ?? [];
-        final pedidosCancelados = pedidos
-            .where((pedido) => pedido.estado == EstadoPedido.cancelado)
-            .toList()
-          ..sort((a, b) => b.fechaCreacion.compareTo(a.fechaCreacion));
+        final pedidosCancelados =
+            pedidos
+                .where((pedido) => pedido.estado == EstadoPedido.cancelado)
+                .toList()
+              ..sort((a, b) => b.fechaCreacion.compareTo(a.fechaCreacion));
 
         if (pedidosCancelados.isEmpty) {
           return Center(
@@ -452,13 +459,17 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
   }
 
   Widget _buildPedidoCard(Pedido pedido, {bool esCancelado = false}) {
-    final fechaFormateada = DateFormat('dd/MM/yyyy HH:mm').format(pedido.fechaCreacion);
-    final metodoPagoTexto = pedido.metodoPago == MetodoPago.efectivo ? 'Efectivo' : 'QR';
+    final fechaFormateada = DateFormat(
+      'dd/MM/yyyy HH:mm',
+    ).format(pedido.fechaCreacion);
+    final metodoPagoTexto = pedido.metodoPago == MetodoPago.efectivo
+        ? 'Efectivo'
+        : 'QR';
     final estadoTexto = pedido.estado == EstadoPedido.reservado
         ? 'Reservado'
         : pedido.estado == EstadoPedido.completado
-            ? 'Completado'
-            : 'Cancelado';
+        ? 'Completado'
+        : 'Cancelado';
 
     Color estadoColor;
     IconData estadoIcon;
@@ -525,7 +536,10 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: estadoColor.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(20),
@@ -599,7 +613,11 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.access_time, size: 18, color: AppTheme.primaryYellow),
+                          Icon(
+                            Icons.access_time,
+                            size: 18,
+                            color: AppTheme.primaryYellow,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -648,7 +666,6 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
   }
 
   Future<void> _cancelarPedido(BuildContext context, Pedido pedido) async {
-
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -680,9 +697,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(
-        child: CircularProgressIndicator(),
-      ),
+      builder: (context) => const Center(child: CircularProgressIndicator()),
     );
 
     try {
@@ -699,9 +714,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
               children: [
                 Icon(Icons.check_circle, color: Colors.white),
                 SizedBox(width: 12),
-                Expanded(
-                  child: Text('Pedido cancelado exitosamente'),
-                ),
+                Expanded(child: Text('Pedido cancelado exitosamente')),
               ],
             ),
             backgroundColor: AppTheme.greenSuccess,

@@ -36,7 +36,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
     _pedidoActualizado = widget.pedido;
 
     if (widget.pedido.metodoPago == MetodoPago.qr &&
-        !widget.pedido.esReservado) {
+        !widget.pedido.pagoConfirmado) {
       _cargarQr();
     }
   }
@@ -110,18 +110,21 @@ class _FacturaScreenState extends State<FacturaScreen> {
 
         String mensajeError = 'Error al confirmar pago';
         final errorString = e.toString();
-        
-        if (errorString.contains('no existe') || 
+
+        if (errorString.contains('no existe') ||
             errorString.contains('could not be found')) {
-          mensajeError = 'El pedido no se encuentra en la base de datos. '
+          mensajeError =
+              'El pedido no se encuentra en la base de datos. '
               'Puede que haya sido eliminado o no se haya creado correctamente.';
         } else if (errorString.contains('ya fue completado')) {
           mensajeError = 'Este pedido ya fue completado anteriormente.';
         } else if (errorString.contains('cancelado')) {
-          mensajeError = 'Este pedido fue cancelado. No se puede confirmar el pago.';
+          mensajeError =
+              'Este pedido fue cancelado. No se puede confirmar el pago.';
         } else if (errorString.contains('Unknown attribute') ||
-                   errorString.contains('pagoConfirmado')) {
-          mensajeError = 'Error de configuración: Los campos de pago no están configurados en Appwrite.';
+            errorString.contains('pagoConfirmado')) {
+          mensajeError =
+              'Error de configuración: Los campos de pago no están configurados en Appwrite.';
         } else {
           mensajeError = 'Error al confirmar pago: ${e.toString()}';
         }
@@ -156,7 +159,6 @@ class _FacturaScreenState extends State<FacturaScreen> {
         });
       }
     } catch (e) {
-      print('⚠️ Error cargando QR: $e');
       if (mounted) {
         setState(() {
           _isLoadingQr = false;
@@ -435,7 +437,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
                 ],
 
                 if (widget.pedido.metodoPago == MetodoPago.qr &&
-                    !widget.pedido.esReservado) ...[
+                    !widget.pedido.pagoConfirmado) ...[
                   const SizedBox(height: 24),
                   Container(
                     padding: const EdgeInsets.all(20),

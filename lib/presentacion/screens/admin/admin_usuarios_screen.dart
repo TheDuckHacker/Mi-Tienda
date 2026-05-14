@@ -36,7 +36,6 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
         });
       }
     } catch (e) {
-      print('⚠️ Error inicializando Appwrite: $e');
     }
   }
 
@@ -55,7 +54,6 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
           })
           .toList();
     } catch (e) {
-      print('⚠️ Error cargando usuarios: $e');
       return [];
     }
   }
@@ -146,55 +144,54 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
       backgroundColor: AppTheme.backgroundColor,
       body: Column(
         children: [
-          // Filtros
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             color: Colors.white,
             child: Column(
               children: [
                 Row(
-                  children: [
-                    const Text(
-                      'Filtrar por rol:',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.textDark,
-                      ),
+              children: [
+                const Text(
+                  'Filtrar por rol:',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textDark,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: ['Todos', 'admin', 'cliente', 'invitado']
+                          .map((rol) {
+                        final isSelected = _filtroRol == rol;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: FilterChip(
+                            label: Text(rol.toUpperCase()),
+                            selected: isSelected,
+                            onSelected: (selected) {
+                              setState(() {
+                                _filtroRol = rol;
+                              });
+                            },
+                            selectedColor: AppTheme.primaryRed.withValues(alpha: 0.2),
+                            checkmarkColor: AppTheme.primaryRed,
+                            labelStyle: TextStyle(
+                              color: isSelected
+                                  ? AppTheme.primaryRed
+                                  : AppTheme.textDark,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        );
+                      }).toList(),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: ['Todos', 'admin', 'cliente', 'invitado']
-                              .map((rol) {
-                            final isSelected = _filtroRol == rol;
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: FilterChip(
-                                label: Text(rol.toUpperCase()),
-                                selected: isSelected,
-                                onSelected: (selected) {
-                                  setState(() {
-                                    _filtroRol = rol;
-                                  });
-                                },
-                                selectedColor: AppTheme.primaryRed.withValues(alpha: 0.2),
-                                checkmarkColor: AppTheme.primaryRed,
-                                labelStyle: TextStyle(
-                                  color: isSelected
-                                      ? AppTheme.primaryRed
-                                      : AppTheme.textDark,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ),
+                  ),
                     ),
                   ],
                 ),
@@ -295,26 +292,25 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                     final estadisticas =
                         filterSnapshot.data?['estadisticas'] as Map<String, dynamic>? ?? {};
 
-                    if (usuariosFiltrados.isEmpty) {
-                      return Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.people_outline_rounded,
-                                size: 64, color: Colors.grey[400]),
-                            const SizedBox(height: 16),
-                            Text(
+                if (usuariosFiltrados.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.people_outline_rounded,
+                            size: 64, color: Colors.grey[400]),
+                        const SizedBox(height: 16),
+                        Text(
                               'No hay usuarios que coincidan con los filtros',
-                              style: TextStyle(color: Colors.grey[600]),
-                            ),
-                          ],
+                          style: TextStyle(color: Colors.grey[600]),
                         ),
-                      );
-                    }
+                      ],
+                    ),
+                  );
+                }
 
                     return Column(
                       children: [
-                        // Tarjeta de estadísticas
                         if (estadisticas.isNotEmpty)
                           Container(
                             margin: const EdgeInsets.all(16),
@@ -352,14 +348,14 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                           ),
                         Expanded(
                           child: RefreshIndicator(
-                            onRefresh: () async {
-                              setState(() {});
-                            },
-                            child: ListView.builder(
+                  onRefresh: () async {
+                    setState(() {});
+                  },
+                  child: ListView.builder(
                               padding: const EdgeInsets.symmetric(horizontal: 16),
-                              itemCount: usuariosFiltrados.length,
-                              itemBuilder: (context, index) {
-                                final usuario = usuariosFiltrados[index];
+                    itemCount: usuariosFiltrados.length,
+                    itemBuilder: (context, index) {
+                      final usuario = usuariosFiltrados[index];
                                 return FutureBuilder<Map<String, dynamic>>(
                                   future: AppwriteSesionesService
                                       .obtenerEstadisticasSesiones(usuario.id),
@@ -370,8 +366,8 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                                     );
                                   },
                                 );
-                              },
-                            ),
+                    },
+                  ),
                           ),
                         ),
                       ],
@@ -388,12 +384,10 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
   }
 
   Future<Map<String, dynamic>> _aplicarFiltros(List<Usuario> usuarios) async {
-    // Filtrar por rol
     List<Usuario> filtrados = _filtroRol == 'Todos'
         ? usuarios
         : usuarios.where((u) => u.rol == _filtroRol).toList();
 
-    // Filtrar por conexión
     if (_filtroConexion != 'Todos') {
       List<String> usuariosIdsConectados = [];
       
@@ -417,7 +411,6 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
           );
         }
       } catch (e) {
-        print('⚠️ Error aplicando filtro de conexión: $e');
       }
 
       filtrados = filtrados
@@ -425,7 +418,6 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
           .toList();
     }
 
-    // Calcular estadísticas
     final sesionesActivas =
         await AppwriteSesionesService.obtenerSesionesActivas();
     final usuariosConectados24h =
@@ -579,7 +571,7 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
                               vertical: 4,
-                            ),
+              ),
                             decoration: BoxDecoration(
                               color: Colors.green.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
@@ -652,7 +644,6 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                 ],
               ),
             ),
-            // Botón para eliminar sesiones del usuario
             if (estadisticas != null &&
                 estadisticas['totalSesiones'] != null &&
                 (estadisticas['totalSesiones'] as int) > 0)
@@ -664,7 +655,7 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                 ),
                 tooltip: 'Eliminar sesiones de este usuario',
                 onPressed: () => _eliminarSesionesUsuario(context, usuario),
-              ),
+            ),
           ],
         ),
       ),
@@ -677,7 +668,6 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
     try {
       DateTime fechaInicio;
       
-      // Si es un objeto SesionUsuario
       if (ultimaSesion is SesionUsuario) {
         fechaInicio = ultimaSesion.fechaInicio;
       } else if (ultimaSesion is Map && ultimaSesion.containsKey('fechaInicio')) {

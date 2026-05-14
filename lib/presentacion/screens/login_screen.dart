@@ -43,10 +43,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       );
 
       if (mounted) {
-        print(
-          '🔍 Usuario después del login: ${usuario.email}, rol: ${usuario.rol}, esAdmin: ${usuario.esAdmin}',
-        );
-
         if (usuario.esAdmin) {
           Navigator.pushAndRemoveUntil(
             context,
@@ -154,19 +150,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       );
 
       if (mounted) {
-        print(
-          '🔍 Usuario después del registro: ${usuario.email}, rol: ${usuario.rol}, esAdmin: ${usuario.esAdmin}',
-        );
-
         if (usuario.esAdmin) {
-          print('✅ Redirigiendo a AdminDashboardScreen');
           Navigator.pushAndRemoveUntil(
             context,
             MaterialPageRoute(builder: (_) => const AdminDashboardScreen()),
             (route) => false,
           );
         } else {
-          print('ℹ️ Redirigiendo a HomeScreen (usuario no es admin)');
           Navigator.pushAndRemoveUntil(
             context,
             MaterialPageRoute(builder: (_) => const HomeScreen()),

@@ -228,16 +228,9 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
           )
           .toList();
 
-      print('📤 Enviando mensaje al chatbot: $mensajeUsuario');
-      print('📤 Historial: ${historialFormateado.length} mensajes');
-
       final respuesta = await _chatbotService.enviarMensaje(
         mensajeUsuario,
         historialFormateado,
-      );
-
-      print(
-        '📥 Respuesta recibida: ${respuesta.substring(0, respuesta.length > 100 ? 100 : respuesta.length)}...',
       );
 
       if (mounted) {
@@ -255,8 +248,6 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
         });
       }
     } catch (e) {
-      print('❌ Error en ChatbotScreen: $e');
-
       if (mounted) {
         setState(() {
           String mensajeError;

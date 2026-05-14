@@ -12,11 +12,6 @@ class ClienteProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final usuario = ref.watch(authProvider);
 
-    print('👤 [PERFIL] Usuario actual: ${usuario?.nombre ?? "null"}');
-    print('👤 [PERFIL] Email: ${usuario?.email ?? "null"}');
-    print('👤 [PERFIL] ID: ${usuario?.id ?? "null"}');
-    print('👤 [PERFIL] Nombre completo del objeto: $usuario');
-
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.white,

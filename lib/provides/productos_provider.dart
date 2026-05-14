@@ -1,37 +1,20 @@
-import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../config/models/producto.dart';
 import '../infrestructure/services/gemini_service.dart';
-import '../infrestructure/services/appwrite_service.dart';
 import '../infrestructure/services/appwrite_productos_service.dart';
 
 part 'productos_provider.g.dart';
 
 @riverpod
 class Productos extends _$Productos {
-  bool _appwriteInicializado = false;
-
   @override
   Future<List<Producto>> build() async {
-    if (!_appwriteInicializado) {
-      _appwriteInicializado = true;
-      try {
-        await AppwriteService.initialize();
-      } catch (e) {
-
-      }
-    }
-
     try {
       final productos = await AppwriteProductosService.cargarProductos();
-      if (productos.isNotEmpty) {
-        return productos;
-      }
+      return productos;
     } catch (e) {
-
+      return [];
     }
-
-    return [];
   }
 
   Future<void> agregarProducto(Producto producto, {String? imagenLocal}) async {
@@ -70,30 +53,9 @@ class Productos extends _$Productos {
     }
   }
 
-  List<Producto> buscarProductos(String query, List<Producto> productos) {
-    if (query.isEmpty) return productos;
-    final queryLower = query.toLowerCase();
-    return productos.where((producto) {
-      return producto.nombre.toLowerCase().contains(queryLower) ||
-          producto.descripcion.toLowerCase().contains(queryLower) ||
-          producto.categoria.toLowerCase().contains(queryLower);
-    }).toList();
-  }
-
-  List<Producto> productosPorCategoria(
-    String categoria,
-    List<Producto> productos,
-  ) {
-    return productos
-        .where((producto) => producto.categoria == categoria)
-        .toList();
-  }
-
-  List<String> categorias(List<Producto> productos) {
-    return productos.map((p) => p.categoria).toSet().toList();
-  }
 }
 
+// GeminiService se instancia una vez por ciclo de vida del provider
 @riverpod
 Future<Map<String, dynamic>> precioGemini(
   Ref ref,

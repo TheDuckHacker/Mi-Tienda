@@ -135,8 +135,7 @@ class Pedido {
     try {
       fechaCreacion = _parseFecha(json['fechaCreacion']);
     } catch (e) {
-      print('⚠️ Error parseando fechaCreacion en Pedido.fromJson: $e');
-      fechaCreacion = DateTime.now(); // Fallback
+      fechaCreacion = DateTime.now();
     }
 
     DateTime? fechaLimiteRecogida;
@@ -144,7 +143,6 @@ class Pedido {
       try {
         fechaLimiteRecogida = _parseFecha(json['fechaLimiteRecogida']);
       } catch (e) {
-        print('⚠️ Error parseando fechaLimiteRecogida en Pedido.fromJson: $e');
         fechaLimiteRecogida = null;
       }
     }
@@ -162,7 +160,6 @@ class Pedido {
             .toList();
       }
     } catch (e) {
-      print('⚠️ Error parseando items en Pedido.fromJson: $e');
       itemsList = [];
     }
 

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import '../../config/gemini_config.dart';
 
@@ -9,11 +10,19 @@ class GeminiService {
   GeminiService({String? apiKey}) : apiKey = apiKey ?? GeminiConfig.apiKey;
 
   Future<Map<String, dynamic>> consultarPrecio(String nombreProducto) async {
+    // Verificar que la API Key está configurada
+    if (!GeminiConfig.isConfigured) {
+      return _fallbackPrecio(
+        nombreProducto,
+        'API Key de Gemini no configurada',
+      );
+    }
+
     try {
       final prompt =
           '''
 Analiza el precio de mercado actual para: $nombreProducto
-Responde en formato JSON con:
+Responde SOLO con un bloque JSON válido, sin texto adicional:
 {
   "precio": número,
   "moneda": "BOB",
@@ -24,7 +33,8 @@ Responde en formato JSON con:
 ''';
 
       final response = await _dio.post(
-        '$baseUrl/models/gemini-pro:generateContent?key=$apiKey',
+        // gemini-1.5-flash reemplaza a gemini-pro (deprecado)
+        '$baseUrl/models/gemini-1.5-flash:generateContent?key=$apiKey',
         data: {
           'contents': [
             {
@@ -36,40 +46,60 @@ Responde en formato JSON con:
         },
       );
 
+      final candidates = response.data['candidates'];
+      if (candidates == null || (candidates as List).isEmpty) {
+        return _fallbackPrecio(nombreProducto, 'Sin respuesta de la IA');
+      }
       final content =
-          response.data['candidates'][0]['content']['parts'][0]['text'];
-
-      try {
-
-        final jsonMatch = RegExp(r'\{[^}]+\}').firstMatch(content);
-        if (jsonMatch != null) {
-
-
-        }
-      } catch (e) {
-
+          candidates[0]['content']['parts'][0]['text'] as String?;
+      if (content == null) {
+        return _fallbackPrecio(nombreProducto, 'Sin respuesta de la IA');
       }
 
-      final preciosEstimados = _obtenerPrecioEstimado(nombreProducto);
+      try {
+        // Regex mejorado: captura JSON anidado correctamente
+        final jsonMatch = RegExp(r'\{[\s\S]*\}').firstMatch(content);
+        if (jsonMatch != null) {
+          final jsonData = json.decode(jsonMatch.group(0)!);
+          if (jsonData is Map<String, dynamic> && jsonData['precio'] != null) {
+            return {
+              'precio': (jsonData['precio'] as num).toDouble(),
+              'moneda': jsonData['moneda'] ?? 'BOB',
+              'unidad': jsonData['unidad'] ?? 'unidad',
+              'confianza': (jsonData['confianza'] as num?)?.toDouble() ?? 0.8,
+              'observaciones':
+                  jsonData['observaciones'] ?? 'Precio obtenido de IA',
+            };
+          }
+        }
+      } catch (_) {
+        // Si el JSON no se puede parsear, usar precio estimado
+      }
 
-      return {
-        'precio': preciosEstimados['precio'],
-        'moneda': 'BOB',
-        'unidad': preciosEstimados['unidad'],
-        'confianza': 0.7,
-        'observaciones': 'Precio estimado basado en análisis de mercado',
-      };
+      return _fallbackPrecio(
+        nombreProducto,
+        'Precio estimado basado en análisis de mercado',
+      );
     } catch (e) {
-
-      final preciosEstimados = _obtenerPrecioEstimado(nombreProducto);
-      return {
-        'precio': preciosEstimados['precio'],
-        'moneda': 'BOB',
-        'unidad': preciosEstimados['unidad'],
-        'confianza': 0.5,
-        'observaciones': 'Precio por defecto - verificar en tienda',
-      };
+      return _fallbackPrecio(
+        nombreProducto,
+        'Precio por defecto - verificar en tienda',
+      );
     }
+  }
+
+  Map<String, dynamic> _fallbackPrecio(
+    String nombreProducto,
+    String observaciones,
+  ) {
+    final estimado = _obtenerPrecioEstimado(nombreProducto);
+    return {
+      'precio': estimado['precio'],
+      'moneda': 'BOB',
+      'unidad': estimado['unidad'],
+      'confianza': 0.5,
+      'observaciones': observaciones,
+    };
   }
 
   Map<String, dynamic> _obtenerPrecioEstimado(String nombreProducto) {

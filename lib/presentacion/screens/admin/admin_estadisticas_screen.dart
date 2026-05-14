@@ -32,7 +32,6 @@ class _AdminEstadisticasScreenState
     try {
       await initializeDateFormatting('es', null);
     } catch (e) {
-      print('⚠️ Error inicializando locale: $e');
     }
   }
 
@@ -45,7 +44,6 @@ class _AdminEstadisticasScreenState
         });
       }
     } catch (e) {
-      print('⚠️ Error inicializando Appwrite: $e');
     }
   }
 
@@ -498,7 +496,6 @@ class _AdminEstadisticasScreenState
               (ventasPorPeriodo[periodoKey] ?? 0) + total;
         }
       } catch (e) {
-        print('Error parseando fecha: $e');
       }
     }
 

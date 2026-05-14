@@ -1,4 +1,4 @@
-import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'config/theme.dart';
@@ -12,11 +12,9 @@ import 'infrestructure/services/appwrite_service.dart';
 void main() async {
   FlutterError.onError = (FlutterErrorDetails details) {
     FlutterError.presentError(details);
-    print('Error de Flutter: ${details.exception}');
   };
 
   PlatformDispatcher.instance.onError = (error, stack) {
-    print('Error no capturado: $error');
     return true;
   };
 
@@ -25,7 +23,7 @@ void main() async {
   try {
     await AppwriteService.initialize();
   } catch (e) {
-    print('Error inicializando Appwrite: $e');
+    // Appwrite se inicializará al primer uso si falla aquí
   }
 
   runApp(const ProviderScope(child: MyApp()));

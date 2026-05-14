@@ -8,19 +8,19 @@ class AppwriteQrService {
   static const String qrFileId = 'admin_qr_payment';
 
   static Future<String> subirQr(String rutaLocal) async {
+    final file = File(rutaLocal);
+
     try {
-      final file = File(rutaLocal);
       if (!await file.exists()) {
         throw Exception('El archivo no existe: $rutaLocal');
       }
 
       final bytes = await file.readAsBytes();
 
-      try {
-        await eliminarQr();
-      } catch (e) {}
+      // Eliminar archivo previo si existe antes de subir
+      await eliminarQr();
 
-      final response = await AppwriteService.storage.createFile(
+      await AppwriteService.storage.createFile(
         bucketId: AppwriteConfig.storageBucketId,
         fileId: qrFileId,
         file: InputFile.fromBytes(bytes: bytes, filename: qrFileName),
@@ -30,12 +30,20 @@ class AppwriteQrService {
       return obtenerUrlQr();
     } on AppwriteException catch (e) {
       if (e.code == 409) {
+        // Si aún hay conflicto, forzar borrado directo y resubir sin recursión
         try {
           await AppwriteService.storage.deleteFile(
             bucketId: AppwriteConfig.storageBucketId,
             fileId: qrFileId,
           );
-          return await subirQr(rutaLocal);
+          final bytes = await file.readAsBytes();
+          await AppwriteService.storage.createFile(
+            bucketId: AppwriteConfig.storageBucketId,
+            fileId: qrFileId,
+            file: InputFile.fromBytes(bytes: bytes, filename: qrFileName),
+            permissions: [Permission.read(Role.any())],
+          );
+          return obtenerUrlQr();
         } catch (deleteError) {
           throw Exception('Error actualizando QR: ${deleteError.toString()}');
         }
