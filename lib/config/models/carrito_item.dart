@@ -2,9 +2,9 @@ import 'producto.dart';
 
 class CarritoItem {
   final Producto producto;
-  int cantidad;
+  final int cantidad; // final: estado inmutable para Riverpod
 
-  CarritoItem({required this.producto, this.cantidad = 1});
+  const CarritoItem({required this.producto, this.cantidad = 1});
 
   double get subtotal => producto.precio * cantidad;
 

@@ -11,10 +11,10 @@ class AppwriteSesionesService {
   }) async {
     try {
       final ahora = DateTime.now();
-      final document = await AppwriteService.databases.createDocument(
+      final document = await AppwriteService.tablesDB.createRow(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.sesionesCollectionId,
-        documentId: ID.unique(),
+        tableId: AppwriteConfig.sesionesCollectionId,
+        rowId: ID.unique(),
         data: {
           'usuarioId': usuarioId,
           'fechaInicio': ahora.toIso8601String(),
@@ -35,10 +35,10 @@ class AppwriteSesionesService {
   /// Cierra una sesión activa
   static Future<void> cerrarSesion(String sesionId) async {
     try {
-      await AppwriteService.databases.updateDocument(
+      await AppwriteService.tablesDB.updateRow(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.sesionesCollectionId,
-        documentId: sesionId,
+        tableId: AppwriteConfig.sesionesCollectionId,
+        rowId: sesionId,
         data: {
           'fechaFin': DateTime.now().toIso8601String(),
           'activa': false,
@@ -54,16 +54,16 @@ class AppwriteSesionesService {
     String usuarioId,
   ) async {
     try {
-      final response = await AppwriteService.databases.listDocuments(
+      final response = await AppwriteService.tablesDB.listRows(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.sesionesCollectionId,
+        tableId: AppwriteConfig.sesionesCollectionId,
         queries: [
           Query.equal('usuarioId', usuarioId),
           Query.orderDesc('fechaInicio'),
         ],
       );
 
-      return response.documents
+      return response.rows
           .map((doc) {
             final data = Map<String, dynamic>.from(doc.data);
             data['id'] = doc.$id;
@@ -78,16 +78,16 @@ class AppwriteSesionesService {
   /// Obtiene todas las sesiones (para administradores)
   static Future<List<SesionUsuario>> obtenerTodasLasSesiones() async {
     try {
-      final response = await AppwriteService.databases.listDocuments(
+      final response = await AppwriteService.tablesDB.listRows(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.sesionesCollectionId,
+        tableId: AppwriteConfig.sesionesCollectionId,
         queries: [
           Query.orderDesc('fechaInicio'),
           Query.limit(1000), // Límite de sesiones
         ],
       );
 
-      return response.documents
+      return response.rows
           .map((doc) {
             final data = Map<String, dynamic>.from(doc.data);
             data['id'] = doc.$id;
@@ -102,16 +102,16 @@ class AppwriteSesionesService {
   /// Obtiene sesiones activas
   static Future<List<SesionUsuario>> obtenerSesionesActivas() async {
     try {
-      final response = await AppwriteService.databases.listDocuments(
+      final response = await AppwriteService.tablesDB.listRows(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.sesionesCollectionId,
+        tableId: AppwriteConfig.sesionesCollectionId,
         queries: [
           Query.equal('activa', true),
           Query.orderDesc('fechaInicio'),
         ],
       );
 
-      return response.documents
+      return response.rows
           .map((doc) {
             final data = Map<String, dynamic>.from(doc.data);
             data['id'] = doc.$id;
@@ -178,9 +178,9 @@ class AppwriteSesionesService {
         fechaLimite = ahora.subtract(const Duration(days: 7));
       }
 
-      final response = await AppwriteService.databases.listDocuments(
+      final response = await AppwriteService.tablesDB.listRows(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.sesionesCollectionId,
+        tableId: AppwriteConfig.sesionesCollectionId,
         queries: [
           Query.greaterThanEqual(
             'fechaInicio',
@@ -190,7 +190,7 @@ class AppwriteSesionesService {
       );
 
       final usuariosIds = <String>{};
-      for (var doc in response.documents) {
+      for (var doc in response.rows) {
         final usuarioId = doc.data['usuarioId'] as String?;
         if (usuarioId != null) {
           usuariosIds.add(usuarioId);
@@ -206,10 +206,10 @@ class AppwriteSesionesService {
   /// Elimina una sesión específica
   static Future<void> eliminarSesion(String sesionId) async {
     try {
-      await AppwriteService.databases.deleteDocument(
+      await AppwriteService.tablesDB.deleteRow(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.sesionesCollectionId,
-        documentId: sesionId,
+        tableId: AppwriteConfig.sesionesCollectionId,
+        rowId: sesionId,
       );
     } catch (e) {
       rethrow;
@@ -224,6 +224,7 @@ class AppwriteSesionesService {
         try {
           await eliminarSesion(sesion.id);
         } catch (e) {
+          // Continuamos eliminando las demás sesiones aunque una falle.
         }
       }
     } catch (e) {
@@ -239,6 +240,7 @@ class AppwriteSesionesService {
         try {
           await eliminarSesion(sesion.id);
         } catch (e) {
+          // Continuamos eliminando las demás sesiones aunque una falle.
         }
       }
     } catch (e) {
@@ -258,6 +260,7 @@ class AppwriteSesionesService {
         try {
           await eliminarSesion(sesion.id);
         } catch (e) {
+          // Continuamos eliminando las demás sesiones aunque una falle.
         }
       }
     } catch (e) {

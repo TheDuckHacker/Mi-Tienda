@@ -4,7 +4,7 @@ import '../../config/appwrite_config.dart';
 class AppwriteService {
   static final Client _client = Client();
   static late final Account account;
-  static late final Databases databases;
+  static late final TablesDB tablesDB;
   static late final Storage storage;
   static bool _initialized = false;
 
@@ -17,7 +17,7 @@ class AppwriteService {
         .setSelfSigned(status: false);
 
     account = Account(_client);
-    databases = Databases(_client);
+    tablesDB = TablesDB(_client);
     storage = Storage(_client);
 
     _initialized = true;

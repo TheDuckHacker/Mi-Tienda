@@ -4,9 +4,9 @@ import 'package:intl/intl.dart';
 import '../../../config/theme.dart';
 import '../../../config/models/usuario.dart';
 import '../../../config/models/sesion_usuario.dart';
-import '../../../infrestructure/services/appwrite_service.dart';
+import '../../../infrastructure/services/appwrite_service.dart';
 import '../../../config/appwrite_config.dart';
-import '../../../infrestructure/services/appwrite_sesiones_service.dart';
+import '../../../infrastructure/services/appwrite_sesiones_service.dart';
 
 class AdminUsuariosScreen extends ConsumerStatefulWidget {
   const AdminUsuariosScreen({super.key});
@@ -20,6 +20,7 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
   bool _appwriteInicializado = false;
   String _filtroRol = 'Todos';
   String _filtroConexion = 'Todos'; // Todos, Conectados, Ultimas24h, Ultimos7d
+  Future<List<Usuario>>? _futureUsuarios;
 
   @override
   void initState() {
@@ -33,20 +34,28 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
       if (mounted) {
         setState(() {
           _appwriteInicializado = true;
+          _futureUsuarios = _cargarUsuarios();
         });
       }
     } catch (e) {
+      // Si Appwrite no inicializa, la pantalla queda en estado de carga vacío.
     }
+  }
+
+  void _recargarUsuarios() {
+    setState(() {
+      _futureUsuarios = _cargarUsuarios();
+    });
   }
 
   Future<List<Usuario>> _cargarUsuarios() async {
     try {
-      final response = await AppwriteService.databases.listDocuments(
+      final response = await AppwriteService.tablesDB.listRows(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.usuariosCollectionId,
+        tableId: AppwriteConfig.usuariosCollectionId,
       );
 
-      return response.documents
+      return response.rows
           .map((doc) {
             final data = Map<String, dynamic>.from(doc.data);
             data['id'] = doc.$id;
@@ -253,7 +262,7 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
 
           Expanded(
             child: FutureBuilder<List<Usuario>>(
-              future: _cargarUsuarios(),
+              future: _futureUsuarios,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
@@ -270,7 +279,7 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                         Text('Error: ${snapshot.error}'),
                         const SizedBox(height: 16),
                         ElevatedButton(
-                          onPressed: () => setState(() {}),
+                          onPressed: _recargarUsuarios,
                           child: const Text('Reintentar'),
                         ),
                       ],
@@ -291,6 +300,10 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                         filterSnapshot.data?['usuarios'] as List<Usuario>? ?? [];
                     final estadisticas =
                         filterSnapshot.data?['estadisticas'] as Map<String, dynamic>? ?? {};
+                    final estadisticasPorUsuario =
+                        filterSnapshot.data?['estadisticasPorUsuario']
+                                as Map<String, Map<String, dynamic>>? ??
+                            {};
 
                 if (usuariosFiltrados.isEmpty) {
                   return Center(
@@ -349,23 +362,18 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                         Expanded(
                           child: RefreshIndicator(
                   onRefresh: () async {
-                    setState(() {});
+                    _recargarUsuarios();
+                    await _futureUsuarios;
                   },
                   child: ListView.builder(
                               padding: const EdgeInsets.symmetric(horizontal: 16),
                     itemCount: usuariosFiltrados.length,
                     itemBuilder: (context, index) {
                       final usuario = usuariosFiltrados[index];
-                                return FutureBuilder<Map<String, dynamic>>(
-                                  future: AppwriteSesionesService
-                                      .obtenerEstadisticasSesiones(usuario.id),
-                                  builder: (context, statsSnapshot) {
-                                    return _buildUsuarioCard(
-                                      usuario,
-                                      statsSnapshot.data,
-                                    );
-                                  },
-                                );
+                      return _buildUsuarioCard(
+                        usuario,
+                        estadisticasPorUsuario[usuario.id],
+                      );
                     },
                   ),
                           ),
@@ -388,29 +396,40 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
         ? usuarios
         : usuarios.where((u) => u.rol == _filtroRol).toList();
 
+    // Cargamos TODAS las sesiones una sola vez (1 request) y de ahí derivamos
+    // todo lo demás en memoria — antes hacíamos 1 request por usuario.
+    List<SesionUsuario> todasLasSesiones = [];
+    try {
+      todasLasSesiones =
+          await AppwriteSesionesService.obtenerTodasLasSesiones();
+    } catch (e) {
+      // Si falla, estadísticas quedan en 0
+    }
+
+    final ahora = DateTime.now();
+    final hace24h = ahora.subtract(const Duration(hours: 24));
+    final hace7d = ahora.subtract(const Duration(days: 7));
+
+    final sesionesActivas = todasLasSesiones.where((s) => s.activa).toList();
+    final usuariosIdsConectadosAhora =
+        sesionesActivas.map((s) => s.usuarioId).toSet();
+    final usuariosConectados24h = todasLasSesiones
+        .where((s) => s.fechaInicio.isAfter(hace24h))
+        .map((s) => s.usuarioId)
+        .toSet();
+    final usuariosConectados7d = todasLasSesiones
+        .where((s) => s.fechaInicio.isAfter(hace7d))
+        .map((s) => s.usuarioId)
+        .toSet();
+
     if (_filtroConexion != 'Todos') {
-      List<String> usuariosIdsConectados = [];
-      
-      try {
-        if (_filtroConexion == 'Conectados') {
-          final sesionesActivas =
-              await AppwriteSesionesService.obtenerSesionesActivas();
-          usuariosIdsConectados = sesionesActivas
-              .map((s) => s.usuarioId)
-              .toSet()
-              .toList();
-        } else if (_filtroConexion == 'Últimas 24h') {
-          usuariosIdsConectados =
-              await AppwriteSesionesService.obtenerUsuariosConectados(
-            ultimasHoras: 24,
-          );
-        } else if (_filtroConexion == 'Últimos 7d') {
-          usuariosIdsConectados =
-              await AppwriteSesionesService.obtenerUsuariosConectados(
-            ultimosDias: 7,
-          );
-        }
-      } catch (e) {
+      Set<String> usuariosIdsConectados = {};
+      if (_filtroConexion == 'Conectados') {
+        usuariosIdsConectados = usuariosIdsConectadosAhora;
+      } else if (_filtroConexion == 'Últimas 24h') {
+        usuariosIdsConectados = usuariosConectados24h;
+      } else if (_filtroConexion == 'Últimos 7d') {
+        usuariosIdsConectados = usuariosConectados7d;
       }
 
       filtrados = filtrados
@@ -418,22 +437,36 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
           .toList();
     }
 
-    final sesionesActivas =
-        await AppwriteSesionesService.obtenerSesionesActivas();
-    final usuariosConectados24h =
-        await AppwriteSesionesService.obtenerUsuariosConectados(
-      ultimasHoras: 24,
-    );
+    // Estadísticas por usuario calculadas en memoria (antes: 1 request c/u).
+    final estadisticasPorUsuario = <String, Map<String, dynamic>>{};
+    for (final u in filtrados) {
+      final sesionesDelUsuario =
+          todasLasSesiones.where((s) => s.usuarioId == u.id).toList()
+            ..sort((a, b) => b.fechaInicio.compareTo(a.fechaInicio));
+      estadisticasPorUsuario[u.id] = {
+        'totalSesiones': sesionesDelUsuario.length,
+        'sesionesActivas': sesionesDelUsuario.where((s) => s.activa).length,
+        'ultimas24Horas': sesionesDelUsuario
+            .where((s) => s.fechaInicio.isAfter(hace24h))
+            .length,
+        'ultimos7Dias': sesionesDelUsuario
+            .where((s) => s.fechaInicio.isAfter(hace7d))
+            .length,
+        'ultimaSesion':
+            sesionesDelUsuario.isNotEmpty ? sesionesDelUsuario.first : null,
+      };
+    }
 
     final estadisticas = {
       'total': filtrados.length,
-      'conectados': sesionesActivas.map((s) => s.usuarioId).toSet().length,
+      'conectados': usuariosIdsConectadosAhora.length,
       'ultimas24h': usuariosConectados24h.length,
     };
 
     return {
       'usuarios': filtrados,
       'estadisticas': estadisticas,
+      'estadisticasPorUsuario': estadisticasPorUsuario,
     };
   }
 
@@ -738,7 +771,7 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
               backgroundColor: AppTheme.greenSuccess,
             ),
           );
-          setState(() {});
+          _recargarUsuarios();
         }
       } catch (e) {
         if (context.mounted) {
@@ -792,7 +825,7 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
               backgroundColor: AppTheme.greenSuccess,
             ),
           );
-          setState(() {});
+          _recargarUsuarios();
         }
       } catch (e) {
         if (context.mounted) {
@@ -846,7 +879,7 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
               backgroundColor: AppTheme.greenSuccess,
             ),
           );
-          setState(() {});
+          _recargarUsuarios();
         }
       } catch (e) {
         if (context.mounted) {

@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../config/theme.dart';
 import '../../../config/models/pedido.dart';
-import '../../../infrestructure/services/appwrite_service.dart';
-import '../../../infrestructure/services/appwrite_pedidos_service.dart';
+import '../../../infrastructure/services/appwrite_service.dart';
+import '../../../infrastructure/services/appwrite_pedidos_service.dart';
 
 class AdminPedidosScreen extends ConsumerStatefulWidget {
   const AdminPedidosScreen({super.key});
@@ -17,6 +17,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   bool _appwriteInicializado = false;
+  Future<List<Pedido>>? _futurePedidos;
 
   @override
   void initState() {
@@ -37,26 +38,22 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
       if (mounted) {
         setState(() {
           _appwriteInicializado = true;
+          _futurePedidos = AppwritePedidosService.obtenerPedidos();
         });
       }
     } catch (e) {
+      // Si Appwrite no inicializa, la pantalla queda en estado de carga vacío.
     }
   }
 
-  Future<int> _obtenerCantidadPagosPendientes() async {
-    try {
-      final pagosPendientes =
-          await AppwritePedidosService.obtenerPagosPendientes();
-      return pagosPendientes.length;
-    } catch (e) {
-      return 0;
-    }
+  void _recargarPedidos() {
+    setState(() {
+      _futurePedidos = AppwritePedidosService.obtenerPedidos();
+    });
   }
 
-  Future<List<Pedido>> _obtenerPedidosFiltrados(EstadoPedido estado) async {
-    final todosLosPedidos = await AppwritePedidosService.obtenerPedidos();
-
-    return todosLosPedidos.where((pedido) {
+  List<Pedido> _filtrarPedidos(List<Pedido> todos, EstadoPedido estado) {
+    return todos.where((pedido) {
       if (pedido.estado != estado) return false;
 
       if (estado == EstadoPedido.reservado) {
@@ -69,6 +66,25 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
 
       return true;
     }).toList();
+  }
+
+  List<Pedido> _filtrarPagosPendientes(List<Pedido> todos) {
+    return todos
+        .where(
+          (p) =>
+              p.metodoPago == MetodoPago.qr &&
+              p.pagoConfirmado &&
+              !p.pagoVerificadoPorAdmin &&
+              p.estado != EstadoPedido.cancelado,
+        )
+        .toList()
+      ..sort((a, b) {
+        if (a.fechaConfirmacionPago != null &&
+            b.fechaConfirmacionPago != null) {
+          return b.fechaConfirmacionPago!.compareTo(a.fechaConfirmacionPago!);
+        }
+        return b.fechaCreacion.compareTo(a.fechaCreacion);
+      });
   }
 
   String _formatearMensajeError(String error) {
@@ -227,10 +243,12 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
             const Tab(text: 'Completados'),
             const Tab(text: 'Cancelados'),
             Tab(
-              child: FutureBuilder<int>(
-                future: _obtenerCantidadPagosPendientes(),
+              child: FutureBuilder<List<Pedido>>(
+                future: _futurePedidos,
                 builder: (context, snapshot) {
-                  final cantidad = snapshot.data ?? 0;
+                  final cantidad = snapshot.hasData
+                      ? _filtrarPagosPendientes(snapshot.data!).length
+                      : 0;
                   return Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -279,7 +297,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
 
   Widget _buildPedidosList(EstadoPedido estado) {
     return FutureBuilder<List<Pedido>>(
-      future: _obtenerPedidosFiltrados(estado),
+      future: _futurePedidos,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
@@ -318,7 +336,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
                   ),
                   const SizedBox(height: 24),
                   ElevatedButton.icon(
-                    onPressed: () => setState(() {}),
+                    onPressed: _recargarPedidos,
                     icon: const Icon(Icons.refresh),
                     label: const Text('Reintentar'),
                     style: ElevatedButton.styleFrom(
@@ -336,27 +354,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
           );
         }
 
-        if (!snapshot.hasData || snapshot.data!.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.shopping_bag_outlined,
-                  size: 64,
-                  color: AppTheme.textLight,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'No hay pedidos ${estado.name} aún',
-                  style: TextStyle(color: AppTheme.textLight, fontSize: 18),
-                ),
-              ],
-            ),
-          );
-        }
-
-        final pedidos = snapshot.data!
+        final pedidos = _filtrarPedidos(snapshot.data ?? [], estado)
           ..sort((a, b) => b.fechaCreacion.compareTo(a.fechaCreacion));
 
         if (pedidos.isEmpty) {
@@ -381,7 +379,8 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
 
         return RefreshIndicator(
           onRefresh: () async {
-            setState(() {});
+            _recargarPedidos();
+            await _futurePedidos;
           },
           child: ListView.builder(
             padding: const EdgeInsets.all(16),
@@ -440,7 +439,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
           child: Icon(estadoIcon, color: estadoColor, size: 24),
         ),
         title: Text(
-          'Pedido #${pedido.id.substring(pedido.id.length - 6)}',
+          'Pedido #${pedido.id.length >= 6 ? pedido.id.substring(pedido.id.length - 6) : pedido.id}',
           style: const TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 16,
@@ -773,7 +772,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
                 : AppTheme.darkRed,
           ),
         );
-        setState(() {});
+        _recargarPedidos();
       }
     } catch (e) {
       if (context.mounted) {
@@ -824,7 +823,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
             backgroundColor: AppTheme.greenSuccess,
           ),
         );
-        setState(() {});
+        _recargarPedidos();
       }
     } catch (e) {
       if (context.mounted) {
@@ -874,7 +873,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
             backgroundColor: AppTheme.greenSuccess,
           ),
         );
-        setState(() {});
+        _recargarPedidos();
       }
     } catch (e) {
       if (context.mounted) {
@@ -926,7 +925,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
             backgroundColor: AppTheme.greenSuccess,
           ),
         );
-        setState(() {});
+        _recargarPedidos();
       }
     } catch (e) {
       if (context.mounted) {
@@ -978,7 +977,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
             backgroundColor: AppTheme.greenSuccess,
           ),
         );
-        setState(() {});
+        _recargarPedidos();
       }
     } catch (e) {
       if (context.mounted) {
@@ -994,7 +993,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
 
   Widget _buildPagosPendientesList() {
     return FutureBuilder<List<Pedido>>(
-      future: AppwritePedidosService.obtenerPagosPendientes(),
+      future: _futurePedidos,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
@@ -1017,7 +1016,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton(
-                  onPressed: () => setState(() {}),
+                  onPressed: _recargarPedidos,
                   child: const Text('Reintentar'),
                 ),
               ],
@@ -1025,7 +1024,9 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
           );
         }
 
-        if (!snapshot.hasData || snapshot.data!.isEmpty) {
+        final pagosPendientes = _filtrarPagosPendientes(snapshot.data ?? []);
+
+        if (pagosPendientes.isEmpty) {
           return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -1050,11 +1051,10 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
           );
         }
 
-        final pagosPendientes = snapshot.data!;
-
         return RefreshIndicator(
           onRefresh: () async {
-            setState(() {});
+            _recargarPedidos();
+            await _futurePedidos;
           },
           child: ListView.builder(
             padding: const EdgeInsets.all(16),
@@ -1094,7 +1094,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
           ),
         ),
         title: Text(
-          'Pedido #${pedido.id.substring(pedido.id.length - 6)}',
+          'Pedido #${pedido.id.length >= 6 ? pedido.id.substring(pedido.id.length - 6) : pedido.id}',
           style: const TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 16,
@@ -1404,7 +1404,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
             duration: const Duration(seconds: 3),
           ),
         );
-        setState(() {});
+        _recargarPedidos();
       }
     } catch (e) {
       if (context.mounted) {

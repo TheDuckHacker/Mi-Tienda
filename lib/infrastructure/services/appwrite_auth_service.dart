@@ -167,10 +167,10 @@ class AppwriteAuthService {
         final rolFinal = esAdmin ? 'admin' : 'cliente';
 
         try {
-          await AppwriteService.databases.createDocument(
+          await AppwriteService.tablesDB.createRow(
             databaseId: AppwriteConfig.databaseId,
-            collectionId: AppwriteConfig.usuariosCollectionId,
-            documentId: user.$id,
+            tableId: AppwriteConfig.usuariosCollectionId,
+            rowId: user.$id,
             data: {
               'email': email,
               'nombre': nombre,
@@ -191,10 +191,10 @@ class AppwriteAuthService {
 
           if (e.code == 409) {
             try {
-              await AppwriteService.databases.updateDocument(
+              await AppwriteService.tablesDB.updateRow(
                 databaseId: AppwriteConfig.databaseId,
-                collectionId: AppwriteConfig.usuariosCollectionId,
-                documentId: user.$id,
+                tableId: AppwriteConfig.usuariosCollectionId,
+                rowId: user.$id,
                 data: {'email': email, 'nombre': nombre, 'rol': rolFinal},
               );
             } catch (updateError) {
@@ -283,10 +283,10 @@ class AppwriteAuthService {
         return usuarioExistente;
       } catch (e) {
         try {
-          await AppwriteService.databases.createDocument(
+          await AppwriteService.tablesDB.createRow(
             databaseId: AppwriteConfig.databaseId,
-            collectionId: AppwriteConfig.usuariosCollectionId,
-            documentId: user.$id,
+            tableId: AppwriteConfig.usuariosCollectionId,
+            rowId: user.$id,
             data: {
               'email': '',
               'nombre': 'Invitado',
@@ -478,10 +478,10 @@ class AppwriteAuthService {
 
   static Future<Usuario> _cargarUsuarioDesdeDB(String userId) async {
     try {
-      final document = await AppwriteService.databases.getDocument(
+      final document = await AppwriteService.tablesDB.getRow(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.usuariosCollectionId,
-        documentId: userId,
+        tableId: AppwriteConfig.usuariosCollectionId,
+        rowId: userId,
       );
       final data = Map<String, dynamic>.from(document.data);
       data['id'] = document.$id;
@@ -504,10 +504,10 @@ class AppwriteAuthService {
       if (necesitaActualizacion) {
         data['rol'] = rolCorrecto;
         try {
-          await AppwriteService.databases.updateDocument(
+          await AppwriteService.tablesDB.updateRow(
             databaseId: AppwriteConfig.databaseId,
-            collectionId: AppwriteConfig.usuariosCollectionId,
-            documentId: userId,
+            tableId: AppwriteConfig.usuariosCollectionId,
+            rowId: userId,
             data: {
               'email': email,
               'nombre': data['nombre'],
@@ -515,7 +515,9 @@ class AppwriteAuthService {
               'fechaCreacion': data['fechaCreacion'],
             },
           );
-        } catch (e) {}
+        } catch (e) {
+          // Si falla la sincronización del documento, seguimos con los datos ya cargados.
+        }
       }
 
       return Usuario.fromJson(data);
@@ -540,10 +542,10 @@ class AppwriteAuthService {
     final rol = esAdmin ? 'admin' : (email.isNotEmpty ? 'cliente' : 'invitado');
 
     try {
-      await AppwriteService.databases.createDocument(
+      await AppwriteService.tablesDB.createRow(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.usuariosCollectionId,
-        documentId: user.$id,
+        tableId: AppwriteConfig.usuariosCollectionId,
+        rowId: user.$id,
         data: {
           'email': email,
           'nombre': name,
@@ -558,19 +560,19 @@ class AppwriteAuthService {
     } on AppwriteException catch (e) {
       if (e.code == 409) {
         try {
-          await AppwriteService.databases.updateDocument(
+          await AppwriteService.tablesDB.updateRow(
             databaseId: AppwriteConfig.databaseId,
-            collectionId: AppwriteConfig.usuariosCollectionId,
-            documentId: user.$id,
+            tableId: AppwriteConfig.usuariosCollectionId,
+            rowId: user.$id,
             data: {'email': email, 'nombre': name, 'rol': rol},
           );
         } catch (updateError) {
           if (esAdmin) {
             try {
-              await AppwriteService.databases.updateDocument(
+              await AppwriteService.tablesDB.updateRow(
                 databaseId: AppwriteConfig.databaseId,
-                collectionId: AppwriteConfig.usuariosCollectionId,
-                documentId: user.$id,
+                tableId: AppwriteConfig.usuariosCollectionId,
+                rowId: user.$id,
                 data: {'rol': 'admin'},
               );
             } catch (adminUpdateError) {
@@ -585,10 +587,10 @@ class AppwriteAuthService {
       } else {
         if (esAdmin) {
           try {
-            await AppwriteService.databases.updateDocument(
+            await AppwriteService.tablesDB.updateRow(
               databaseId: AppwriteConfig.databaseId,
-              collectionId: AppwriteConfig.usuariosCollectionId,
-              documentId: user.$id,
+              tableId: AppwriteConfig.usuariosCollectionId,
+              rowId: user.$id,
               data: {'email': email, 'nombre': name, 'rol': 'admin'},
             );
           } catch (updateError) {

@@ -1,6 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../config/models/usuario.dart';
-import '../infrestructure/services/appwrite_auth_service.dart';
+import '../infrastructure/services/appwrite_auth_service.dart';
 
 part 'auth_provider.g.dart';
 
@@ -24,7 +24,7 @@ class Auth extends _$Auth {
         state = usuario;
       }
     } catch (e) {
-
+      // Sin sesión activa o sin red: el usuario sigue como invitado.
     }
   }
 

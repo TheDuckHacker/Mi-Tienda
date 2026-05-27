@@ -33,8 +33,7 @@ class Usuario {
     if (json['fechaCreacion'] is String) {
       fechaCreacionParsed = DateTime.parse(json['fechaCreacion'] as String);
     } else if (json['fechaCreacion'] != null) {
-
-      fechaCreacionParsed = (json['fechaCreacion'] as dynamic).toDate();
+      fechaCreacionParsed = DateTime.now();
     } else {
       fechaCreacionParsed = DateTime.now();
     }

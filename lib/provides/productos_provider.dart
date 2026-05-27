@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../config/models/producto.dart';
-import '../infrestructure/services/gemini_service.dart';
-import '../infrestructure/services/appwrite_productos_service.dart';
+import '../infrastructure/services/gemini_service.dart';
+import '../infrastructure/services/appwrite_productos_service.dart';
 
 part 'productos_provider.g.dart';
 

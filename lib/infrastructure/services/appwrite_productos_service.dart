@@ -7,12 +7,12 @@ import '../../config/models/producto.dart';
 class AppwriteProductosService {
   static Future<List<Producto>> cargarProductos() async {
     try {
-      final response = await AppwriteService.databases.listDocuments(
+      final response = await AppwriteService.tablesDB.listRows(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.productosCollectionId,
+        tableId: AppwriteConfig.productosCollectionId,
       );
 
-      return response.documents.map((doc) {
+      return response.rows.map((doc) {
         final data = Map<String, dynamic>.from(doc.data);
         data['id'] = doc.$id;
         return Producto.fromJson(data);
@@ -50,10 +50,10 @@ class AppwriteProductosService {
       final productoJson = productoConImagen.toJson();
       productoJson.remove('id');
 
-      await AppwriteService.databases.createDocument(
+      await AppwriteService.tablesDB.createRow(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.productosCollectionId,
-        documentId: ID.unique(),
+        tableId: AppwriteConfig.productosCollectionId,
+        rowId: ID.unique(),
         data: productoJson,
         permissions: [
           Permission.read(Role.any()),
@@ -88,10 +88,10 @@ class AppwriteProductosService {
       final productoJson = productoConImagen.toJson();
       productoJson.remove('id');
 
-      await AppwriteService.databases.updateDocument(
+      await AppwriteService.tablesDB.updateRow(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.productosCollectionId,
-        documentId: producto.id,
+        tableId: AppwriteConfig.productosCollectionId,
+        rowId: producto.id,
         data: productoJson,
       );
 
@@ -105,15 +105,17 @@ class AppwriteProductosService {
 
   static Future<void> eliminarProducto(String productoId) async {
     try {
-      await AppwriteService.databases.deleteDocument(
+      await AppwriteService.tablesDB.deleteRow(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.productosCollectionId,
-        documentId: productoId,
+        tableId: AppwriteConfig.productosCollectionId,
+        rowId: productoId,
       );
 
       try {
         await _eliminarImagen(productoId);
-      } catch (e) {}
+      } catch (e) {
+        // La imagen puede no existir; el producto ya quedó eliminado.
+      }
     } on AppwriteException catch (e) {
       throw Exception('Error eliminando producto: ${e.message}');
     } catch (e) {
@@ -178,6 +180,8 @@ class AppwriteProductosService {
           fileId: file.$id,
         );
       }
-    } catch (e) {}
+    } catch (e) {
+      // Best-effort: ignoramos si algún archivo de imagen ya no existe.
+    }
   }
 }

@@ -111,6 +111,15 @@ class Pedido {
     if (observacionesPago != null && observacionesPago!.isNotEmpty) {
       json['observacionesPago'] = observacionesPago!;
     }
+    if (clienteNombre != null && clienteNombre!.isNotEmpty) {
+      json['clienteNombre'] = clienteNombre!;
+    }
+    if (clienteTelefono != null && clienteTelefono!.isNotEmpty) {
+      json['clienteTelefono'] = clienteTelefono!;
+    }
+    if (fechaLimiteRecogida != null) {
+      json['fechaLimiteRecogida'] = fechaLimiteRecogida!.toIso8601String();
+    }
 
     return json;
   }

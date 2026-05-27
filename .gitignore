@@ -122,3 +122,8 @@ GITHUB_SETUP.md
 GUIA_ENTREVISTA.md
 INICIAR_SERVIDOR.md
 server/DEPLOY.md
+
+.vercel
+
+# Claude Code (configuración local)
+.claude/settings.local.json

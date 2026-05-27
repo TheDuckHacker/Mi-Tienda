@@ -1,6 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../config/models/receta.dart';
-import '../infrestructure/services/recetas_service.dart';
+import '../infrastructure/services/recetas_service.dart';
 import 'productos_provider.dart';
 
 part 'recetas_provider.g.dart';

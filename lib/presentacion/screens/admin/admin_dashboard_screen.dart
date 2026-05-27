@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../config/theme.dart';
 import '../../../provides/auth_provider.dart';
-import '../../../infrestructure/services/appwrite_service.dart';
-import '../../../infrestructure/services/appwrite_pedidos_service.dart';
+import '../../../infrastructure/services/appwrite_service.dart';
+import '../../../infrastructure/services/appwrite_pedidos_service.dart';
 import 'admin_products_screen.dart';
 import 'admin_pedidos_screen.dart';
 import 'admin_estadisticas_screen.dart';
@@ -21,7 +21,7 @@ class AdminDashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
-  bool _appwriteInicializado = false;
+  Future<int>? _futurePagosPendientes;
 
   @override
   void initState() {
@@ -34,14 +34,15 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       await AppwriteService.initialize();
       if (mounted) {
         setState(() {
-          _appwriteInicializado = true;
+          _futurePagosPendientes = _obtenerCantidadPagosPendientes();
         });
       }
-    } catch (e) {}
+    } catch (e) {
+      // Si Appwrite no inicializa, el dashboard se muestra sin el contador.
+    }
   }
 
   Future<int> _obtenerCantidadPagosPendientes() async {
-    if (!_appwriteInicializado) return 0;
     try {
       final pagosPendientes =
           await AppwritePedidosService.obtenerPagosPendientes();
@@ -220,7 +221,6 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                         ),
                         const SizedBox(height: 16),
 
-                        // Grid responsive para web, lista para móvil
                         isWideScreen
                             ? _buildGridLayout(context)
                             : _buildListLayout(context),
@@ -238,7 +238,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
 
   Widget _buildGridLayout(BuildContext context) {
     return FutureBuilder<int>(
-      future: _obtenerCantidadPagosPendientes(),
+      future: _futurePagosPendientes,
       builder: (context, snapshot) {
         final cantidadPendientes = snapshot.data ?? 0;
 
@@ -302,7 +302,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               context,
               icon: Icons.people_outline_rounded,
               title: 'Gestión de Usuarios',
-              subtitle: 'Ver usuarios y asignar roles',
+              subtitle: 'Ver Usuarios',
               color: Colors.green,
               onTap: () {
                 Navigator.push(
@@ -368,7 +368,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         ),
         const SizedBox(height: 12),
         FutureBuilder<int>(
-          future: _obtenerCantidadPagosPendientes(),
+          future: _futurePagosPendientes,
           builder: (context, snapshot) {
             final cantidadPendientes = snapshot.data ?? 0;
             return _buildAdminCard(
@@ -396,7 +396,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
           context,
           icon: Icons.people_outline_rounded,
           title: 'Gestión de Usuarios',
-          subtitle: 'Ver usuarios y asignar roles',
+          subtitle: 'Ver Usuarios',
           color: Colors.green,
           onTap: () {
             Navigator.push(

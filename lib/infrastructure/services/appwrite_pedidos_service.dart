@@ -4,30 +4,58 @@ import '../../config/appwrite_config.dart';
 import '../../config/models/pedido.dart';
 
 class AppwritePedidosService {
+  static const _camposClienteOpcionales = [
+    'clienteNombre',
+    'clienteTelefono',
+    'fechaLimiteRecogida',
+  ];
+
   static Future<Pedido> crearPedido(Pedido pedido) async {
+    final pedidoJson = pedido.toJson();
+    pedidoJson.remove('id');
+
     try {
-      final pedidoJson = pedido.toJson();
-      pedidoJson.remove('id');
-
-      final response = await AppwriteService.databases.createDocument(
-        databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.pedidosCollectionId,
-        documentId: ID.unique(),
-        data: pedidoJson,
-        permissions: [
-          Permission.read(Role.any()),
-          Permission.write(Role.any()),
-        ],
-      );
-
-      final data = Map<String, dynamic>.from(response.data);
-      data['id'] = response.$id;
-      return Pedido.fromJson(data);
+      return await _crearPedidoInterno(pedidoJson);
     } on AppwriteException catch (e) {
+      final message = e.message ?? '';
+      final esAtributoFaltante =
+          message.contains('Unknown attribute') &&
+          _camposClienteOpcionales.any(message.contains);
+
+      if (esAtributoFaltante) {
+        for (final campo in _camposClienteOpcionales) {
+          pedidoJson.remove(campo);
+        }
+        try {
+          return await _crearPedidoInterno(pedidoJson);
+        } on AppwriteException catch (e2) {
+          throw Exception('Error creando pedido: ${e2.message}');
+        }
+      }
+
       throw Exception('Error creando pedido: ${e.message}');
     } catch (e) {
       throw Exception('Error creando pedido: $e');
     }
+  }
+
+  static Future<Pedido> _crearPedidoInterno(
+    Map<String, dynamic> pedidoJson,
+  ) async {
+    final response = await AppwriteService.tablesDB.createRow(
+      databaseId: AppwriteConfig.databaseId,
+      tableId: AppwriteConfig.pedidosCollectionId,
+      rowId: ID.unique(),
+      data: pedidoJson,
+      permissions: [
+        Permission.read(Role.any()),
+        Permission.write(Role.users()),
+      ],
+    );
+
+    final data = Map<String, dynamic>.from(response.data);
+    data['id'] = response.$id;
+    return Pedido.fromJson(data);
   }
 
   static Future<List<Pedido>> obtenerPedidos({int maxReintentos = 3}) async {
@@ -35,13 +63,13 @@ class AppwritePedidosService {
 
     while (intentos < maxReintentos) {
       try {
-        final response = await AppwriteService.databases.listDocuments(
+        final response = await AppwriteService.tablesDB.listRows(
           databaseId: AppwriteConfig.databaseId,
-          collectionId: AppwriteConfig.pedidosCollectionId,
+          tableId: AppwriteConfig.pedidosCollectionId,
           queries: [Query.orderDesc('fechaCreacion')],
         );
 
-        return response.documents.map((doc) {
+        return response.rows.map((doc) {
           final data = Map<String, dynamic>.from(doc.data);
           data['id'] = doc.$id;
           return Pedido.fromJson(data);
@@ -51,7 +79,6 @@ class AppwritePedidosService {
           return [];
         }
 
-        // Si es un error de conexión y aún hay reintentos disponibles
         final errorMessage = e.message?.toLowerCase() ?? '';
         final esErrorConexion =
             errorMessage.contains('connection') ||
@@ -78,7 +105,6 @@ class AppwritePedidosService {
             errorString.contains('network') ||
             errorString.contains('clientexception');
 
-        // Si es un error de conexión y aún hay reintentos disponibles
         if (esErrorConexion && intentos < maxReintentos - 1) {
           intentos++;
           await Future.delayed(Duration(milliseconds: 1000 * intentos));
@@ -96,17 +122,23 @@ class AppwritePedidosService {
 
   static Future<List<Pedido>> obtenerPedidosCliente(String clienteId) async {
     try {
-      final todosLosPedidos = await obtenerPedidos();
+      // Consulta directamente en Appwrite con filtro por usuarioId
+      final response = await AppwriteService.tablesDB.listRows(
+        databaseId: AppwriteConfig.databaseId,
+        tableId: AppwriteConfig.pedidosCollectionId,
+        queries: [
+          Query.equal('usuarioId', clienteId),
+          Query.orderDesc('fechaCreacion'),
+        ],
+      );
 
-      final pedidosCliente = todosLosPedidos
-          .where((pedido) => pedido.clienteId == clienteId)
-          .toList();
-
-      return pedidosCliente;
+      return response.rows.map((doc) {
+        final data = Map<String, dynamic>.from(doc.data);
+        data['id'] = doc.$id;
+        return Pedido.fromJson(data);
+      }).toList();
     } on AppwriteException catch (e) {
-      if (e.code == 404) {
-        return [];
-      }
+      if (e.code == 404) return [];
       throw Exception('Error obteniendo pedidos del cliente: ${e.message}');
     } catch (e) {
       throw Exception('Error obteniendo pedidos del cliente: $e');
@@ -119,10 +151,10 @@ class AppwritePedidosService {
         throw Exception('El ID del pedido está vacío');
       }
 
-      final response = await AppwriteService.databases.getDocument(
+      final response = await AppwriteService.tablesDB.getRow(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.pedidosCollectionId,
-        documentId: pedidoId,
+        tableId: AppwriteConfig.pedidosCollectionId,
+        rowId: pedidoId,
       );
 
       final data = Map<String, dynamic>.from(response.data);
@@ -150,19 +182,15 @@ class AppwritePedidosService {
     EstadoPedido nuevoEstado,
   ) async {
     try {
-      final pedido = await obtenerPedidoPorId(pedidoId);
-      final pedidoActualizado = pedido.copyWith(estado: nuevoEstado);
-      final pedidoJson = pedidoActualizado.toJson();
-      pedidoJson.remove('id');
-
-      await AppwriteService.databases.updateDocument(
+      await AppwriteService.tablesDB.updateRow(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.pedidosCollectionId,
-        documentId: pedidoId,
-        data: pedidoJson,
+        tableId: AppwriteConfig.pedidosCollectionId,
+        rowId: pedidoId,
+        data: {'estado': nuevoEstado.name},
       );
 
-      return pedidoActualizado;
+      final pedido = await obtenerPedidoPorId(pedidoId);
+      return pedido;
     } on AppwriteException catch (e) {
       throw Exception('Error actualizando pedido: ${e.message}');
     } catch (e) {
@@ -172,10 +200,10 @@ class AppwritePedidosService {
 
   static Future<void> eliminarPedido(String pedidoId) async {
     try {
-      await AppwriteService.databases.deleteDocument(
+      await AppwriteService.tablesDB.deleteRow(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.pedidosCollectionId,
-        documentId: pedidoId,
+        tableId: AppwriteConfig.pedidosCollectionId,
+        rowId: pedidoId,
       );
     } on AppwriteException catch (e) {
       throw Exception('Error eliminando pedido: ${e.message}');
@@ -187,19 +215,22 @@ class AppwritePedidosService {
   static Future<Pedido> confirmarPago(String pedidoId) async {
     try {
       if (pedidoId.isEmpty) {
-        throw Exception('El ID del pedido está vacío. No se puede confirmar el pago.');
+        throw Exception(
+          'El ID del pedido está vacío. No se puede confirmar el pago.',
+        );
       }
 
-      // Primero verificar que el pedido existe
       final pedido = await obtenerPedidoPorId(pedidoId);
-      
-      // Verificar que el pedido no esté ya completado o cancelado
       if (pedido.estado == EstadoPedido.completado) {
-        throw Exception('Este pedido ya fue completado. No se puede confirmar el pago nuevamente.');
+        throw Exception(
+          'Este pedido ya fue completado. No se puede confirmar el pago nuevamente.',
+        );
       }
-      
+
       if (pedido.estado == EstadoPedido.cancelado) {
-        throw Exception('Este pedido fue cancelado. No se puede confirmar el pago.');
+        throw Exception(
+          'Este pedido fue cancelado. No se puede confirmar el pago.',
+        );
       }
 
       final pedidoActualizado = pedido.copyWith(
@@ -212,10 +243,10 @@ class AppwritePedidosService {
         'fechaConfirmacionPago': DateTime.now().toIso8601String(),
       };
 
-      await AppwriteService.databases.updateDocument(
+      await AppwriteService.tablesDB.updateRow(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.pedidosCollectionId,
-        documentId: pedidoId,
+        tableId: AppwriteConfig.pedidosCollectionId,
+        rowId: pedidoId,
         data: data,
       );
 
@@ -238,7 +269,6 @@ class AppwritePedidosService {
       }
       throw Exception('Error confirmando pago: ${e.message}');
     } catch (e) {
-      // Si el error ya es descriptivo (viene de obtenerPedidoPorId), re-lanzarlo
       if (e.toString().contains('no existe') ||
           e.toString().contains('eliminado') ||
           e.toString().contains('cancelado') ||
@@ -256,13 +286,20 @@ class AppwritePedidosService {
   }) async {
     try {
       final pedido = await obtenerPedidoPorId(pedidoId);
+
+      final nuevoEstado = pagoRecibido
+          ? EstadoPedido.completado
+          : EstadoPedido.cancelado;
+
       final pedidoActualizado = pedido.copyWith(
+        estado: nuevoEstado,
         pagoVerificadoPorAdmin: pagoRecibido,
         fechaVerificacionAdmin: DateTime.now(),
         observacionesPago: observaciones,
       );
 
       final data = {
+        'estado': nuevoEstado.name,
         'pagoVerificadoPorAdmin': pagoRecibido,
         'fechaVerificacionAdmin': DateTime.now().toIso8601String(),
       };
@@ -271,10 +308,10 @@ class AppwritePedidosService {
         data['observacionesPago'] = observaciones;
       }
 
-      await AppwriteService.databases.updateDocument(
+      await AppwriteService.tablesDB.updateRow(
         databaseId: AppwriteConfig.databaseId,
-        collectionId: AppwriteConfig.pedidosCollectionId,
-        documentId: pedidoId,
+        tableId: AppwriteConfig.pedidosCollectionId,
+        rowId: pedidoId,
         data: data,
       );
 

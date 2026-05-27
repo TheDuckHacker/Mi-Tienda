@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/theme.dart';
-import '../../infrestructure/services/chatbot_service.dart';
+import '../../infrastructure/services/chatbot_service.dart';
 import '../../provides/carrito_provider.dart';
 import '../../provides/productos_provider.dart';
 import '../../config/models/producto.dart';

@@ -88,7 +88,9 @@ Responde SOLO en formato JSON:
 
                 return _validarRecetas(recetasList, productosDisponibles);
               }
-            } catch (e) {}
+            } catch (e) {
+              // JSON inválido de la IA: devolvemos lista vacía más abajo.
+            }
           }
         }
       }

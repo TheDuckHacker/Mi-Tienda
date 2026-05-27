@@ -4,8 +4,8 @@ import 'package:intl/intl.dart';
 import '../../../config/theme.dart';
 import '../../../config/models/pedido.dart';
 import '../../../provides/auth_provider.dart';
-import '../../../infrestructure/services/appwrite_service.dart';
-import '../../../infrestructure/services/appwrite_pedidos_service.dart';
+import '../../../infrastructure/services/appwrite_service.dart';
+import '../../../infrastructure/services/appwrite_pedidos_service.dart';
 import '../factura_screen.dart';
 
 class ClientePedidosScreen extends ConsumerStatefulWidget {
@@ -43,6 +43,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
         });
       }
     } catch (e) {
+      // Si Appwrite no inicializa, la pantalla queda en estado de carga vacío.
     }
   }
 

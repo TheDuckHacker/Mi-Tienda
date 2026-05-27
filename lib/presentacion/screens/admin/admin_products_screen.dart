@@ -6,7 +6,7 @@ import '../../../config/theme.dart';
 import '../../../provides/productos_provider.dart';
 import '../../../provides/auth_provider.dart';
 import '../../../config/models/producto.dart';
-import 'admin_dashboard_screen.dart';
+import '../login_screen.dart';
 
 class AdminProductsScreen extends ConsumerStatefulWidget {
   const AdminProductsScreen({super.key});
@@ -496,9 +496,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
 
     final imagenUrl = _imagenBytes != null
         ? '' // Se subirá a Storage y se obtendrá la URL
-        : (_imagenController.text.trim().isEmpty
-              ? 'https://via.placeholder.com/400'
-              : _imagenController.text.trim());
+        : _imagenController.text.trim();
 
     final producto = Producto(
       id:
@@ -513,9 +511,12 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
       imagen: imagenUrl,
     );
 
-    try {
+    final esEdicion = _productoEditando != null;
+    bool dialogoAbierto = false;
 
+    try {
       if (mounted) {
+        dialogoAbierto = true;
         showDialog(
           context: context,
           barrierDismissible: false,
@@ -525,7 +526,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
       }
 
       final productosNotifier = ref.read(productosProvider.notifier);
-      if (_productoEditando == null) {
+      if (!esEdicion) {
         await productosNotifier.agregarProducto(
           producto,
           imagenBytes: _imagenBytes,
@@ -549,9 +550,9 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    _productoEditando == null
-                        ? 'Producto agregado correctamente'
-                        : 'Producto actualizado correctamente',
+                    esEdicion
+                        ? 'Producto actualizado correctamente'
+                        : 'Producto agregado correctamente',
                   ),
                 ),
               ],
@@ -562,8 +563,8 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
         );
       }
     } catch (e) {
-      if (mounted) {
-        Navigator.pop(context); // Cerrar diálogo de carga si está abierto
+      if (mounted && dialogoAbierto) {
+        Navigator.pop(context); // Cerrar diálogo de carga
 
         String mensajeError = e.toString();
         if (mensajeError.contains('permisos') || mensajeError.contains('autenticado')) {
@@ -734,14 +735,12 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
             color: AppTheme.textDark,
             onPressed: () async {
               await ref.read(authProvider.notifier).cerrarSesion();
-              if (mounted) {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const AdminDashboardScreen(),
-                  ),
-                );
-              }
+              if (!context.mounted) return;
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+                (route) => false,
+              );
             },
           ),
         ],

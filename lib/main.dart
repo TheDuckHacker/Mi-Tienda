@@ -7,7 +7,7 @@ import 'presentacion/screens/login_screen.dart';
 import 'presentacion/screens/admin/admin_dashboard_screen.dart';
 import 'presentacion/screens/splash_screen.dart';
 import 'provides/auth_provider.dart';
-import 'infrestructure/services/appwrite_service.dart';
+import 'infrastructure/services/appwrite_service.dart';
 
 void main() async {
   FlutterError.onError = (FlutterErrorDetails details) {

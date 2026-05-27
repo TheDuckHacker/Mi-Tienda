@@ -1,3 +1,5 @@
+// ignore_for_file: avoid_print
+// Script de línea de comandos para generar el ícono de la app; usa print como salida.
 import 'dart:io';
 import 'package:image/image.dart' as img;
 
