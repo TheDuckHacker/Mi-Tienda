@@ -655,7 +655,7 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
               ),
               child: const Icon(
                 Icons.person_outline_rounded,
-                color: Colors.black,
+                color: AppTheme.textDark,
                 size: 22,
               ),
             ),

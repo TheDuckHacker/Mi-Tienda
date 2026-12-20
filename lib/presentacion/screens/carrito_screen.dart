@@ -259,7 +259,7 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
                   Icon(
                     Icons.shopping_cart_outlined,
                     size: 80,
-                    color: Colors.grey[400],
+                    color: AppTheme.iconMuted,
                   ),
                   const SizedBox(height: 16),
                   Text(

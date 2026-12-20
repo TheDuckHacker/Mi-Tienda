@@ -870,12 +870,12 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                           Icon(
                             Icons.inventory_2,
                             size: 64,
-                            color: Colors.grey[400],
+                            color: AppTheme.iconMuted,
                           ),
                           const SizedBox(height: 16),
                           Text(
                             'No hay productos',
-                            style: TextStyle(color: Colors.grey[600]),
+                            style: TextStyle(color: AppTheme.textLight),
                           ),
                           const SizedBox(height: 8),
                           const Text('Agrega tu primer producto'),
@@ -997,7 +997,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                                         '${producto.precio.toStringAsFixed(1)} Bs/${producto.unidad} - Stock: ${producto.stock}',
                                         style: TextStyle(
                                           fontSize: 13,
-                                          color: Colors.grey[600],
+                                          color: AppTheme.textLight,
                                         ),
                                       ),
                                       trailing: Row(

@@ -20,6 +20,7 @@ class AppTheme {
   static const Color surfaceColor = Color(0xFFFFFFFF);
   static const Color textDark = Color(0xFF1D1D1F); // Negro más suave
   static const Color textLight = Color(0xFF636366); // Gris legible (antes 3:1)
+  static const Color iconMuted = Color(0xFFAEAEB2); // íconos decorativos (no texto)
   static const Color borderColor = Color(0xFFE5E5EA); // Bordes sutiles
   static const Color shadowColor = Color(0x1A000000); // Sombras suaves
 

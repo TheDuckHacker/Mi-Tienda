@@ -268,7 +268,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
                             '$cantidad',
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 10,
+                              fontSize: 12,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -331,7 +331,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
                   const SizedBox(height: 8),
                   Text(
                     errorMessage,
-                    style: TextStyle(color: Colors.grey[700], fontSize: 14),
+                    style: TextStyle(color: AppTheme.textLight, fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
@@ -484,7 +484,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
                         ? 'Pago Confirmado'
                         : 'Pago Pendiente',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: pedido.pagoConfirmado
                           ? AppTheme.greenSuccess
@@ -518,7 +518,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
               child: Text(
                 estadoText,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: estadoColor,
                 ),
@@ -1141,7 +1141,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
                       child: Text(
                         'Confirmó: ${formatter.format(pedido.fechaConfirmacionPago!)}',
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: AppTheme.greenSuccess,
                         ),
@@ -1177,7 +1177,7 @@ class _AdminPedidosScreenState extends ConsumerState<AdminPedidosScreen>
               child: const Text(
                 'Pendiente',
                 style: TextStyle(
-                  fontSize: 10,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppTheme.primaryYellow,
                 ),

@@ -487,13 +487,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         Icon(
                           Icons.inventory_2_outlined,
                           size: 64,
-                          color: Colors.grey[400],
+                          color: AppTheme.iconMuted,
                         ),
                         const SizedBox(height: 16),
                         Text(
                           'No hay productos en esta categoría',
                           style: TextStyle(
-                            color: Colors.grey[600],
+                            color: AppTheme.textLight,
                             fontSize: 16,
                           ),
                         ),

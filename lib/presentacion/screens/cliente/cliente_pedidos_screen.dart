@@ -95,7 +95,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
               Icon(
                 Icons.shopping_bag_outlined,
                 size: 64,
-                color: Colors.grey[400],
+                color: AppTheme.iconMuted,
               ),
               const SizedBox(height: 16),
               const Text(
@@ -190,7 +190,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
                   const SizedBox(height: 8),
                   Text(
                     errorMessage,
-                    style: TextStyle(color: Colors.grey[700], fontSize: 14),
+                    style: TextStyle(color: AppTheme.textLight, fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
@@ -228,7 +228,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
                 Icon(
                   Icons.shopping_bag_outlined,
                   size: 64,
-                  color: Colors.grey[400],
+                  color: AppTheme.iconMuted,
                 ),
                 const SizedBox(height: 16),
                 const Text(
@@ -293,7 +293,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
                   const SizedBox(height: 8),
                   Text(
                     errorMessage,
-                    style: TextStyle(color: Colors.grey[700], fontSize: 14),
+                    style: TextStyle(color: AppTheme.textLight, fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
@@ -331,7 +331,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
                 Icon(
                   Icons.check_circle_outline,
                   size: 64,
-                  color: Colors.grey[400],
+                  color: AppTheme.iconMuted,
                 ),
                 const SizedBox(height: 16),
                 const Text(
@@ -396,7 +396,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
                   const SizedBox(height: 8),
                   Text(
                     errorMessage,
-                    style: TextStyle(color: Colors.grey[700], fontSize: 14),
+                    style: TextStyle(color: AppTheme.textLight, fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
@@ -431,7 +431,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.cancel_outlined, size: 64, color: Colors.grey[400]),
+                Icon(Icons.cancel_outlined, size: 64, color: AppTheme.iconMuted),
                 const SizedBox(height: 16),
                 const Text(
                   'No tienes pedidos cancelados',

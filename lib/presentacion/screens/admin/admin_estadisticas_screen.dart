@@ -266,7 +266,7 @@ class _AdminEstadisticasScreenState
                           'Pedidos',
                           '${estadisticas['totalPedidos'] ?? 0}',
                           Icons.shopping_bag_rounded,
-                          Colors.blue,
+                          AppTheme.darkRed,
                         ),
                       ),
                     ],
@@ -310,7 +310,7 @@ class _AdminEstadisticasScreenState
                           'Promedio',
                           'Bs. ${estadisticas['promedioVenta']?.toStringAsFixed(2) ?? '0.00'}',
                           Icons.trending_up_rounded,
-                          Colors.purple,
+                          AppTheme.textDark,
                         ),
                       ),
                     ],
@@ -593,7 +593,7 @@ class _AdminEstadisticasScreenState
                           Text(
                             entry.key,
                             style: const TextStyle(
-                              fontSize: 10,
+                              fontSize: 12,
                               color: AppTheme.textLight,
                             ),
                             textAlign: TextAlign.center,
@@ -604,7 +604,7 @@ class _AdminEstadisticasScreenState
                           Text(
                             'Bs. ${entry.value.toStringAsFixed(0)}',
                             style: const TextStyle(
-                              fontSize: 9,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: AppTheme.textDark,
                             ),

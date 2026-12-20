@@ -442,7 +442,7 @@ class _AdminQrConfigScreenState extends State<AdminQrConfigScreen> {
                         label: const Text('Actualizar QR'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.primaryYellow,
-                          foregroundColor: Colors.black,
+                          foregroundColor: AppTheme.textDark,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),

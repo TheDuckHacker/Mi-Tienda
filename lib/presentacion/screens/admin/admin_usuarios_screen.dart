@@ -240,11 +240,11 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                                     _filtroConexion = conexion;
                                   });
                                 },
-                                selectedColor: Colors.green.withValues(alpha: 0.2),
-                                checkmarkColor: Colors.green,
+                                selectedColor: AppTheme.greenSuccess.withValues(alpha: 0.15),
+                                checkmarkColor: AppTheme.greenSuccess,
                                 labelStyle: TextStyle(
                                   color: isSelected
-                                      ? Colors.green
+                                      ? AppTheme.greenSuccess
                                       : AppTheme.textDark,
                                   fontWeight: isSelected
                                       ? FontWeight.w700
@@ -314,11 +314,11 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(Icons.people_outline_rounded,
-                            size: 64, color: Colors.grey[400]),
+                            size: 64, color: AppTheme.iconMuted),
                         const SizedBox(height: 16),
                         Text(
                               'No hay usuarios que coincidan con los filtros',
-                          style: TextStyle(color: Colors.grey[600]),
+                          style: TextStyle(color: AppTheme.textLight),
                         ),
                       ],
                     ),
@@ -351,13 +351,13 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                                   'Conectados',
                                   '${estadisticas['conectados'] ?? 0}',
                                   Icons.wifi_rounded,
-                                  Colors.green,
+                                  AppTheme.greenSuccess,
                                 ),
                                 _buildStatItem(
                                   'Últimas 24h',
                                   '${estadisticas['ultimas24h'] ?? 0}',
                                   Icons.access_time_rounded,
-                                  Colors.blue,
+                                  AppTheme.textDark,
                                 ),
                               ],
                             ),
@@ -511,8 +511,12 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
         rolColor = AppTheme.primaryRed;
         rolIcon = Icons.admin_panel_settings_rounded;
         break;
+      case 'empleado':
+        rolColor = AppTheme.textDark;
+        rolIcon = Icons.badge_rounded;
+        break;
       case 'cliente':
-        rolColor = Colors.blue;
+        rolColor = AppTheme.textDark;
         rolIcon = Icons.person_rounded;
         break;
       default:
@@ -581,7 +585,7 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                         child: Text(
                           rol.toUpperCase(),
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: rolColor,
                           ),
@@ -591,7 +595,7 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                       Text(
                         fechaTexto,
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           color: AppTheme.textLight,
                         ),
                       ),
@@ -609,7 +613,7 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                               vertical: 4,
               ),
                             decoration: BoxDecoration(
-                              color: Colors.green.withValues(alpha: 0.1),
+                              color: AppTheme.greenSuccess.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Row(
@@ -618,15 +622,15 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                                 Icon(
                                   Icons.wifi_rounded,
                                   size: 12,
-                                  color: Colors.green,
+                                  color: AppTheme.greenSuccess,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
                                   'Conectado',
                                   style: TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: Colors.green,
+                                    color: AppTheme.greenSuccess,
                                   ),
                                 ),
                               ],
@@ -637,7 +641,7 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                           Text(
                             'Última: ${_formatearUltimaConexion(estadisticas['ultimaSesion'])}',
                             style: const TextStyle(
-                              fontSize: 10,
+                              fontSize: 12,
                               color: AppTheme.textLight,
                             ),
                           ),
@@ -658,7 +662,7 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                             Text(
                               '${estadisticas['totalSesiones']} sesión${(estadisticas['totalSesiones'] as int) != 1 ? 'es' : ''}',
                               style: const TextStyle(
-                                fontSize: 10,
+                                fontSize: 12,
                                 color: AppTheme.textLight,
                               ),
                             ),
@@ -668,7 +672,7 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
                               Text(
                                 '• ${estadisticas['ultimos7Dias']} en 7 días',
                                 style: const TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   color: AppTheme.textLight,
                                 ),
                               ),

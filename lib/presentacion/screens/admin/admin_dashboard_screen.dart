@@ -290,7 +290,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               icon: Icons.analytics_outlined,
               title: 'Estadísticas',
               subtitle: 'Ventas, productos más vendidos, etc.',
-              color: AppTheme.primaryYellow,
+              color: AppTheme.primaryRed,
               onTap: () {
                 Navigator.push(
                   context,
@@ -309,7 +309,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                   : 'Ver y gestionar pedidos de clientes',
               color: cantidadPendientes > 0
                   ? AppTheme.primaryYellow
-                  : Colors.blue,
+                  : AppTheme.primaryRed,
               badge: cantidadPendientes > 0 ? cantidadPendientes : null,
               onTap: () {
                 Navigator.push(
@@ -323,7 +323,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               icon: Icons.people_outline_rounded,
               title: 'Gestión de Usuarios',
               subtitle: 'Ver Usuarios',
-              color: Colors.green,
+              color: AppTheme.primaryRed,
               onTap: () {
                 Navigator.push(
                   context,
@@ -390,7 +390,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
           icon: Icons.analytics_outlined,
           title: 'Estadísticas',
           subtitle: 'Ventas, productos más vendidos, etc.',
-          color: AppTheme.primaryYellow,
+          color: AppTheme.primaryRed,
           onTap: () {
             Navigator.push(
               context,
@@ -414,7 +414,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                   : 'Ver y gestionar pedidos de clientes',
               color: cantidadPendientes > 0
                   ? AppTheme.primaryYellow
-                  : Colors.blue,
+                  : AppTheme.primaryRed,
               badge: cantidadPendientes > 0 ? cantidadPendientes : null,
               onTap: () {
                 Navigator.push(
@@ -431,7 +431,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
           icon: Icons.people_outline_rounded,
           title: 'Gestión de Usuarios',
           subtitle: 'Ver Usuarios',
-          color: Colors.green,
+          color: AppTheme.primaryRed,
           onTap: () {
             Navigator.push(
               context,
@@ -483,10 +483,18 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
+                  color: color == AppTheme.primaryYellow
+                      ? AppTheme.yellowTint
+                      : AppTheme.redTint,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: color, size: 24),
+                child: Icon(
+                  icon,
+                  color: color == AppTheme.primaryYellow
+                      ? AppTheme.textDark
+                      : AppTheme.primaryRed,
+                  size: 24,
+                ),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -536,7 +544,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                         child: Text(
                           '$badge',
                           style: const TextStyle(
-                            color: Colors.black,
+                            color: AppTheme.textDark,
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                           ),

@@ -267,7 +267,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.grey[50],
+                    color: AppTheme.backgroundColor,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppTheme.borderColor),
                   ),
@@ -311,7 +311,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.grey[50],
+                    color: AppTheme.backgroundColor,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppTheme.borderColor),
                   ),
@@ -346,7 +346,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
                                     Text(
                                       '${item.cantidad} ${item.producto.unidad} x Bs. ${item.producto.precio.toStringAsFixed(2)}',
                                       style: TextStyle(
-                                        color: Colors.grey[600],
+                                        color: AppTheme.textLight,
                                         fontSize: 12,
                                       ),
                                     ),
@@ -391,7 +391,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
                               style: const TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.black,
+                                color: AppTheme.textDark,
                               ),
                             ),
                           ),
@@ -739,7 +739,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
           Text(
             label,
             style: TextStyle(
-              color: Colors.grey[600],
+              color: AppTheme.textLight,
               fontWeight: FontWeight.w500,
             ),
           ),
