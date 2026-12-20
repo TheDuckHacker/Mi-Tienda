@@ -62,11 +62,11 @@ class ChatbotRecetasScreen extends ConsumerWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.restaurant, size: 64, color: Colors.grey[400]),
+                    Icon(Icons.restaurant, size: 64, color: AppTheme.iconMuted),
                     const SizedBox(height: 16),
                     Text(
                       'No hay recetas disponibles',
-                      style: TextStyle(color: Colors.grey[600]),
+                      style: TextStyle(color: AppTheme.textLight),
                     ),
                   ],
                 ),

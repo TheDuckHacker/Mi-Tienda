@@ -1,8 +1,9 @@
 import 'dart:typed_data';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../config/models/producto.dart';
-import '../infrestructure/services/gemini_service.dart';
-import '../infrestructure/services/appwrite_productos_service.dart';
+import '../infrastructure/services/gemini_service.dart';
+import '../infrastructure/services/appwrite_productos_service.dart';
+import 'auth_provider.dart';
 
 part 'productos_provider.g.dart';
 
@@ -10,6 +11,8 @@ part 'productos_provider.g.dart';
 class Productos extends _$Productos {
   @override
   Future<List<Producto>> build() async {
+    // El catálogo depende del negocio: se recarga al cambiar de tienda.
+    ref.watch(authProvider);
     try {
       final productos = await AppwriteProductosService.cargarProductos();
       return productos;
@@ -18,28 +21,30 @@ class Productos extends _$Productos {
     }
   }
 
-  Future<void> agregarProducto(Producto producto, {Uint8List? imagenBytes}) async {
+  Future<Producto> agregarProducto(Producto producto, {Uint8List? imagenBytes}) async {
     try {
-      await AppwriteProductosService.agregarProducto(
+      final guardado = await AppwriteProductosService.agregarProducto(
         producto,
         imagenBytes: imagenBytes,
       );
       ref.invalidateSelf();
+      return guardado;
     } catch (e) {
       throw Exception('Error al agregar producto: $e');
     }
   }
 
-  Future<void> actualizarProducto(
+  Future<Producto> actualizarProducto(
     Producto producto, {
     Uint8List? imagenBytes,
   }) async {
     try {
-      await AppwriteProductosService.actualizarProducto(
+      final guardado = await AppwriteProductosService.actualizarProducto(
         producto,
         imagenBytes: imagenBytes,
       );
       ref.invalidateSelf();
+      return guardado;
     } catch (e) {
       throw Exception('Error al actualizar producto: $e');
     }

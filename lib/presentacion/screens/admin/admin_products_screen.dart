@@ -6,7 +6,8 @@ import '../../../config/theme.dart';
 import '../../../provides/productos_provider.dart';
 import '../../../provides/auth_provider.dart';
 import '../../../config/models/producto.dart';
-import 'admin_dashboard_screen.dart';
+import '../../../erp/erp_api.dart';
+import '../login_screen.dart';
 
 class AdminProductsScreen extends ConsumerStatefulWidget {
   const AdminProductsScreen({super.key});
@@ -22,6 +23,11 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
   final _descripcionController = TextEditingController();
   final _precioController = TextEditingController();
   final _stockController = TextEditingController();
+  final _costoController = TextEditingController();
+  final _stockMinimoController = TextEditingController();
+  final _codigoBarrasController = TextEditingController();
+  final _precioMayorController = TextEditingController();
+  final _cantidadMayorController = TextEditingController();
   final _unidadController = TextEditingController();
   final _categoriaController = TextEditingController();
   final _imagenController = TextEditingController();
@@ -29,6 +35,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
   Uint8List? _imagenBytes;
   final ImagePicker _picker = ImagePicker();
   Producto? _productoEditando;
+  double? _costoOriginal; // costo privado que tenía el producto al abrirlo
   String? _categoriaSeleccionada;
   final Set<String> _categoriasExistentes = {};
 
@@ -38,6 +45,11 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
     _descripcionController.dispose();
     _precioController.dispose();
     _stockController.dispose();
+    _costoController.dispose();
+    _stockMinimoController.dispose();
+    _codigoBarrasController.dispose();
+    _precioMayorController.dispose();
+    _cantidadMayorController.dispose();
     _unidadController.dispose();
     _categoriaController.dispose();
     _imagenController.dispose();
@@ -90,6 +102,12 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
     _descripcionController.clear();
     _precioController.clear();
     _stockController.clear();
+    _costoController.clear();
+    _costoOriginal = null;
+    _stockMinimoController.clear();
+    _codigoBarrasController.clear();
+    _precioMayorController.clear();
+    _cantidadMayorController.clear();
     _unidadController.clear();
     _categoriaController.clear();
     _nuevaCategoriaController.clear();
@@ -106,12 +124,34 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
       _descripcionController.text = producto.descripcion;
       _precioController.text = producto.precio.toString();
       _stockController.text = producto.stock.toString();
+      _costoOriginal = null;
+      _stockMinimoController.text = producto.stockMinimo == 0 ? '' : producto.stockMinimo.toString();
+      _codigoBarrasController.text = producto.codigoBarras;
+      _precioMayorController.text = producto.tienePrecioMayor ? producto.precioMayor.toString() : '';
+      _cantidadMayorController.text = producto.tienePrecioMayor ? producto.cantidadMayor.toString() : '';
       _unidadController.text = producto.unidad;
       _categoriaController.text = producto.categoria;
       _categoriaSeleccionada = producto.categoria;
       _imagenController.text = producto.imagen;
     });
     _mostrarFormulario();
+    _cargarCosto(producto.id);
+  }
+
+  // El costo es privado: no viaja en el producto, se pide aparte al servidor.
+  Future<void> _cargarCosto(String productoId) async {
+    try {
+      final costos = await ErpApi.costos();
+      final costo = costos[productoId];
+      if (!mounted || costo == null || _productoEditando?.id != productoId) return;
+      _costoOriginal = costo;
+      // No pisar lo que el usuario ya haya escrito mientras tanto.
+      if (_costoController.text.isEmpty) {
+        _costoController.text = costo == 0 ? '' : costo.toString();
+      }
+    } catch (_) {
+      // Sin conexión con el servidor: el campo queda vacío y no se modifica.
+    }
   }
 
   void _mostrarFormulario() {
@@ -410,6 +450,104 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                               ? 'Este campo es requerido'
                               : null,
                         ),
+                        const SizedBox(height: 16),
+
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildModernTextField(
+                                controller: _costoController,
+                                label: 'Costo (Bs)',
+                                icon: Icons.price_change_outlined,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                validator: (value) {
+                                  if ((value ?? '').trim().isEmpty) return null;
+                                  return double.tryParse(value!.trim()) == null
+                                      ? 'Número inválido'
+                                      : null;
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _buildModernTextField(
+                                controller: _stockMinimoController,
+                                label: 'Stock mínimo',
+                                icon: Icons.notification_important_outlined,
+                                keyboardType: TextInputType.number,
+                                validator: (value) {
+                                  if ((value ?? '').trim().isEmpty) return null;
+                                  return int.tryParse(value!.trim()) == null
+                                      ? 'Número inválido'
+                                      : null;
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: _buildModernTextField(
+                                controller: _precioMayorController,
+                                label: 'Precio por mayor',
+                                icon: Icons.sell_outlined,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                validator: (value) {
+                                  final t = (value ?? '').trim();
+                                  if (t.isEmpty) return null;
+                                  final n = double.tryParse(t);
+                                  if (n == null || n <= 0) {
+                                    return 'Número inválido';
+                                  }
+                                  final normal = double.tryParse(
+                                    _precioController.text.trim(),
+                                  );
+                                  if (normal != null && n >= normal) {
+                                    return 'Menor al precio normal';
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _buildModernTextField(
+                                controller: _cantidadMayorController,
+                                label: 'Desde cuántas',
+                                icon: Icons.inventory_2_outlined,
+                                keyboardType: TextInputType.number,
+                                validator: (value) {
+                                  final t = (value ?? '').trim();
+                                  final conPrecio = _precioMayorController.text
+                                      .trim()
+                                      .isNotEmpty;
+                                  if (t.isEmpty) {
+                                    return conPrecio ? 'Pon la cantidad' : null;
+                                  }
+                                  final n = int.tryParse(t);
+                                  return n == null || n < 2 ? 'Mínimo 2' : null;
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+
+                        _buildModernTextField(
+                          controller: _codigoBarrasController,
+                          label: 'Código de barras (opcional)',
+                          icon: Icons.qr_code_scanner_rounded,
+                        ),
                         const SizedBox(height: 32),
 
                         Row(
@@ -496,9 +634,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
 
     final imagenUrl = _imagenBytes != null
         ? '' // Se subirá a Storage y se obtendrá la URL
-        : (_imagenController.text.trim().isEmpty
-              ? 'https://via.placeholder.com/400'
-              : _imagenController.text.trim());
+        : _imagenController.text.trim();
 
     final producto = Producto(
       id:
@@ -508,14 +644,25 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
       descripcion: _descripcionController.text.trim(),
       precio: double.parse(_precioController.text),
       stock: int.parse(_stockController.text),
+      stockMinimo: int.tryParse(_stockMinimoController.text.trim()) ?? 0,
+      codigoBarras: _codigoBarrasController.text.trim(),
+      precioMayor: _precioMayorController.text.trim().isEmpty
+          ? 0
+          : double.parse(_precioMayorController.text.trim()),
+      cantidadMayor: _precioMayorController.text.trim().isEmpty
+          ? 0
+          : int.parse(_cantidadMayorController.text.trim()),
       unidad: _unidadController.text.trim(),
       categoria: _categoriaSeleccionada ?? _categoriaController.text.trim(),
       imagen: imagenUrl,
     );
 
-    try {
+    final esEdicion = _productoEditando != null;
+    bool dialogoAbierto = false;
 
+    try {
       if (mounted) {
+        dialogoAbierto = true;
         showDialog(
           context: context,
           barrierDismissible: false,
@@ -525,16 +672,32 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
       }
 
       final productosNotifier = ref.read(productosProvider.notifier);
-      if (_productoEditando == null) {
-        await productosNotifier.agregarProducto(
+      final Producto guardado;
+      if (!esEdicion) {
+        guardado = await productosNotifier.agregarProducto(
           producto,
           imagenBytes: _imagenBytes,
         );
       } else {
-        await productosNotifier.actualizarProducto(
+        guardado = await productosNotifier.actualizarProducto(
           producto,
           imagenBytes: _imagenBytes,
         );
+      }
+
+      // El costo se guarda aparte, en el servidor, para que los clientes no
+      // puedan leerlo. Si falla, el producto ya quedó guardado.
+      String? avisoCosto;
+      final costoNuevo = double.tryParse(
+        _costoController.text.trim().replaceAll(',', '.'),
+      );
+      if (costoNuevo != null && costoNuevo != _costoOriginal) {
+        try {
+          await ErpApi.fijarCosto(guardado.id, costoNuevo);
+        } catch (e) {
+          avisoCosto =
+              'No se pudo guardar el costo (${e.toString().replaceAll('Exception: ', '')}). Edítalo de nuevo cuando haya conexión.';
+        }
       }
 
       if (mounted) {
@@ -549,9 +712,8 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    _productoEditando == null
-                        ? 'Producto agregado correctamente'
-                        : 'Producto actualizado correctamente',
+                    '${esEdicion ? 'Producto actualizado correctamente' : 'Producto agregado correctamente'}'
+                    '${avisoCosto == null ? '' : '\n$avisoCosto'}',
                   ),
                 ),
               ],
@@ -562,8 +724,8 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
         );
       }
     } catch (e) {
-      if (mounted) {
-        Navigator.pop(context); // Cerrar diálogo de carga si está abierto
+      if (mounted && dialogoAbierto) {
+        Navigator.pop(context); // Cerrar diálogo de carga
 
         String mensajeError = e.toString();
         if (mensajeError.contains('permisos') || mensajeError.contains('autenticado')) {
@@ -734,14 +896,12 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
             color: AppTheme.textDark,
             onPressed: () async {
               await ref.read(authProvider.notifier).cerrarSesion();
-              if (mounted) {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const AdminDashboardScreen(),
-                  ),
-                );
-              }
+              if (!context.mounted) return;
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+                (route) => false,
+              );
             },
           ),
         ],
@@ -777,12 +937,12 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                           Icon(
                             Icons.inventory_2,
                             size: 64,
-                            color: Colors.grey[400],
+                            color: AppTheme.iconMuted,
                           ),
                           const SizedBox(height: 16),
                           Text(
                             'No hay productos',
-                            style: TextStyle(color: Colors.grey[600]),
+                            style: TextStyle(color: AppTheme.textLight),
                           ),
                           const SizedBox(height: 8),
                           const Text('Agrega tu primer producto'),
@@ -904,7 +1064,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                                         '${producto.precio.toStringAsFixed(1)} Bs/${producto.unidad} - Stock: ${producto.stock}',
                                         style: TextStyle(
                                           fontSize: 13,
-                                          color: Colors.grey[600],
+                                          color: AppTheme.textLight,
                                         ),
                                       ),
                                       trailing: Row(

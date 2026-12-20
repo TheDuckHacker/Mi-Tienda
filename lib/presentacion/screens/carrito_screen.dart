@@ -4,8 +4,8 @@ import '../../config/theme.dart';
 import '../../provides/carrito_provider.dart';
 import '../../provides/auth_provider.dart';
 import '../../config/models/pedido.dart';
-import '../../infrestructure/services/appwrite_service.dart';
-import '../../infrestructure/services/appwrite_pedidos_service.dart';
+import '../../infrastructure/services/appwrite_service.dart';
+import '../../infrastructure/services/appwrite_pedidos_service.dart';
 import 'factura_screen.dart';
 
 class CarritoScreen extends ConsumerStatefulWidget {
@@ -25,6 +25,15 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
   void initState() {
     super.initState();
     _inicializarAppwrite();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final usuario = ref.read(authProvider);
+      if (usuario?.nombre != null &&
+          usuario!.nombre!.isNotEmpty &&
+          _nombreController.text.isEmpty) {
+        _nombreController.text = usuario.nombre!;
+      }
+    });
   }
 
   Future<void> _inicializarAppwrite() async {
@@ -36,7 +45,7 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
         });
       }
     } catch (e) {
-      // ignorar, se reintentará al primer uso
+      // ignorar, se reintentará al confirmar el pedido
     }
   }
 
@@ -168,22 +177,39 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
       clienteId: usuario?.id,
     );
 
-    Pedido pedidoFinal = pedido;
-
-    if (_appwriteInicializado) {
+    if (!_appwriteInicializado) {
       try {
-        pedidoFinal = await AppwritePedidosService.crearPedido(pedido);
+        await AppwriteService.initialize();
+        _appwriteInicializado = true;
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Error al guardar el pedido: $e'),
+              content: Text(
+                'No se pudo conectar al servidor. Verifica tu conexión a internet e intenta de nuevo.',
+              ),
               backgroundColor: AppTheme.darkRed,
+              duration: const Duration(seconds: 4),
             ),
           );
         }
         return;
       }
+    }
+
+    final Pedido pedidoFinal;
+    try {
+      pedidoFinal = await AppwritePedidosService.crearPedido(pedido);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al guardar el pedido: $e'),
+            backgroundColor: AppTheme.darkRed,
+          ),
+        );
+      }
+      return;
     }
 
     ref.read(carritoProvider.notifier).limpiarCarrito();
@@ -202,17 +228,6 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
     final carrito = ref.watch(carritoProvider);
     final total = ref.watch(carritoTotalProvider);
     final usuario = ref.watch(authProvider);
-
-    if (usuario?.nombre != null &&
-        usuario!.nombre!.isNotEmpty &&
-        _nombreController.text.isEmpty &&
-        mounted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _nombreController.text = usuario.nombre!;
-        }
-      });
-    }
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
@@ -244,7 +259,7 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
                   Icon(
                     Icons.shopping_cart_outlined,
                     size: 80,
-                    color: Colors.grey[400],
+                    color: AppTheme.iconMuted,
                   ),
                   const SizedBox(height: 16),
                   Text(
@@ -419,76 +434,70 @@ class _CarritoScreenState extends ConsumerState<CarritoScreen> {
                         boxShadow: AppTheme.cardShadow,
                       ),
                       padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Método de Pago',
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: 16),
-                          RadioListTile<MetodoPago>(
-                            title: const Row(
-                              children: [
-                                Icon(
-                                  Icons.money_rounded,
-                                  color: AppTheme.greenSuccess,
-                                ),
-                                SizedBox(width: 8),
-                                Expanded(child: Text('Efectivo en Tienda')),
-                              ],
+                      child: RadioGroup<MetodoPago>(
+                        groupValue: _metodoPago,
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(() {
+                              _metodoPago = value;
+                            });
+                          }
+                        },
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Método de Pago',
+                              style: Theme.of(context).textTheme.titleLarge,
                             ),
-                            subtitle: const Padding(
-                              padding: EdgeInsets.only(left: 32, top: 4),
-                              child: Text(
-                                'Tu pedido quedará RESERVADO. Debes recogerlo en máximo 1 hora y media (productos perecederos).',
-                                style: TextStyle(fontSize: 12),
+                            const SizedBox(height: 16),
+                            RadioListTile<MetodoPago>(
+                              title: const Row(
+                                children: [
+                                  Icon(
+                                    Icons.money_rounded,
+                                    color: AppTheme.greenSuccess,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Expanded(child: Text('Efectivo en Tienda')),
+                                ],
                               ),
-                            ),
-                            value: MetodoPago.efectivo,
-                            groupValue: _metodoPago,
-                            onChanged: (value) {
-                              if (value != null) {
-                                setState(() {
-                                  _metodoPago = value;
-                                });
-                              }
-                            },
-                            activeColor: AppTheme.primaryRed,
-                            contentPadding: EdgeInsets.zero,
-                          ),
-                          const Divider(color: AppTheme.borderColor),
-                          RadioListTile<MetodoPago>(
-                            title: const Row(
-                              children: [
-                                Icon(
-                                  Icons.qr_code_rounded,
-                                  color: AppTheme.primaryYellow,
+                              subtitle: const Padding(
+                                padding: EdgeInsets.only(left: 32, top: 4),
+                                child: Text(
+                                  'Tu pedido quedará RESERVADO. Debes recogerlo en máximo 1 hora y media (productos perecederos).',
+                                  style: TextStyle(fontSize: 12),
                                 ),
-                                SizedBox(width: 8),
-                                Expanded(child: Text('Pago por QR')),
-                              ],
-                            ),
-                            subtitle: const Padding(
-                              padding: EdgeInsets.only(left: 32, top: 4),
-                              child: Text(
-                                'Tu pedido quedará RESERVADO. Escanea el QR, realiza el pago y confirma. El administrador verificará el pago.',
-                                style: TextStyle(fontSize: 12),
                               ),
+                              value: MetodoPago.efectivo,
+                              activeColor: AppTheme.primaryRed,
+                              contentPadding: EdgeInsets.zero,
                             ),
-                            value: MetodoPago.qr,
-                            groupValue: _metodoPago,
-                            onChanged: (value) {
-                              if (value != null) {
-                                setState(() {
-                                  _metodoPago = value;
-                                });
-                              }
-                            },
-                            activeColor: AppTheme.primaryRed,
-                            contentPadding: EdgeInsets.zero,
-                          ),
-                        ],
+                            const Divider(color: AppTheme.borderColor),
+                            RadioListTile<MetodoPago>(
+                              title: const Row(
+                                children: [
+                                  Icon(
+                                    Icons.qr_code_rounded,
+                                    color: AppTheme.primaryYellow,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Expanded(child: Text('Pago por QR')),
+                                ],
+                              ),
+                              subtitle: const Padding(
+                                padding: EdgeInsets.only(left: 32, top: 4),
+                                child: Text(
+                                  'Tu pedido quedará RESERVADO. Escanea el QR, realiza el pago y confirma. El administrador verificará el pago.',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                              value: MetodoPago.qr,
+                              activeColor: AppTheme.primaryRed,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

@@ -5,9 +5,14 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "dev": "nodemon index.js"
+    "dev": "nodemon index.js",
+    "setup:appwrite": "node scripts/setup_appwrite.js"
   },
-  "keywords": ["tienda", "supermercado", "api"],
+  "keywords": [
+    "tienda",
+    "supermercado",
+    "api"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {
@@ -20,4 +25,3 @@
     "nodemon": "^3.0.1"
   }
 }
-

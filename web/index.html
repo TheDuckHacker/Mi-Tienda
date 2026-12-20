@@ -23,10 +23,16 @@
   <meta name="theme-color" content="#C62828">
 
   <!-- iOS meta tags & icons -->
-  <meta name="mobile-web-app-capable" contentq="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="la_tienda_el_jichi">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mi Tienda">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  
+  <!-- PWA meta tags -->
+  <meta name="application-name" content="Mi Tienda">
+  <meta name="msapplication-TileColor" content="#C62828">
+  <meta name="msapplication-config" content="browserconfig.xml">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
@@ -59,6 +65,20 @@
     </div>
   </div>
   <script>
+    // Registrar Service Worker para PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('/flutter_service_worker.js')
+          .then(function(registration) {
+            console.log('Service Worker registrado:', registration.scope);
+          })
+          .catch(function(error) {
+            console.log('Error al registrar Service Worker:', error);
+          });
+      });
+    }
+    
+    // Cargar aplicación Flutter
     window.addEventListener('load', function(ev) {
       _flutter.loader.loadEntrypoint({
         serviceWorker: {
@@ -71,6 +91,13 @@
           });
         }
       });
+    });
+    
+    // Manejar evento de instalación de PWA
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      deferredPrompt = e;
     });
   </script>
   <script src="flutter_bootstrap.js" async></script>

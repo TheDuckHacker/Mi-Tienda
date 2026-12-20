@@ -2,41 +2,33 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 class ServerConfig {
-  // ⚠️ IMPORTANTE: Actualiza esta URL con la URL de tu servidor en Render
-  // Ejemplo: https://la-tienda-server.onrender.com
-  static const String _cloudUrl = 'https://mi-tienda-ae2j.onrender.com';
+  static const String _cloudUrl = String.fromEnvironment(
+    'SERVER_URL',
+    defaultValue: 'https://mi-tienda-ae2j.onrender.com',
+  );
+
+  static const String _androidUrl = String.fromEnvironment(
+    'ANDROID_SERVER_URL',
+    defaultValue: '',
+  );
+
+  static const String _desktopUrl = String.fromEnvironment(
+    'DESKTOP_SERVER_URL',
+    defaultValue: '',
+  );
 
   static String get baseUrl {
-    // Si la URL de cloud está configurada y no es el placeholder, usarla
-    if (!_cloudUrl.contains('TU-SERVIDOR-AQUI')) {
-      return _cloudUrl;
-    }
+    if (kIsWeb) return _cloudUrl;
 
-    // En web, usar la URL de Render (producción)
-    if (kIsWeb) {
-      // En producción web, usar la URL de Render
-      return _cloudUrl;
-    }
-
-    // Para desarrollo local en móvil/desktop
     if (Platform.isAndroid) {
-        const androidUrl = String.fromEnvironment(
-          'ANDROID_SERVER_URL',
-          defaultValue: 'http://10.0.2.2:3000',
-        );
-        if (androidUrl != 'http://10.0.2.2:3000') {
-          return androidUrl;
-        }
-      // IP local para desarrollo (ajusta según tu red)
-        return 'http://192.168.0.131:3000';
-      }
+      return _androidUrl.isNotEmpty ? _androidUrl : _cloudUrl;
+    }
 
     if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-        return 'http://localhost:3000';
-      }
+      return _desktopUrl.isNotEmpty ? _desktopUrl : _cloudUrl;
+    }
 
-    // Default
-    return 'http://localhost:3000';
+    return _cloudUrl;
   }
 
   static String get chatbotUrl => '$baseUrl/api/chatbot';

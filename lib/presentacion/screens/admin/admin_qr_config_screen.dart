@@ -2,8 +2,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../config/theme.dart';
-import '../../../infrestructure/services/appwrite_service.dart';
-import '../../../infrestructure/services/appwrite_qr_service.dart';
+import '../../../infrastructure/services/appwrite_service.dart';
+import '../../../infrastructure/services/appwrite_qr_service.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 class AdminQrConfigScreen extends StatefulWidget {
@@ -442,7 +442,7 @@ class _AdminQrConfigScreenState extends State<AdminQrConfigScreen> {
                         label: const Text('Actualizar QR'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.primaryYellow,
-                          foregroundColor: Colors.black,
+                          foregroundColor: AppTheme.textDark,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),

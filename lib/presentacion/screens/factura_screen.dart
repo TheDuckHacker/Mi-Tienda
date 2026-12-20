@@ -1,17 +1,19 @@
 import 'dart:ui' as ui;
-import 'dart:io';
+import 'dart:io' show File;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../infrastructure/services/negocio_contexto.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../config/theme.dart';
 import '../../config/models/pedido.dart';
-import '../../infrestructure/services/appwrite_service.dart';
-import '../../infrestructure/services/appwrite_qr_service.dart';
-import '../../infrestructure/services/appwrite_pedidos_service.dart';
+import '../../infrastructure/services/appwrite_service.dart';
+import '../../infrastructure/services/appwrite_qr_service.dart';
+import '../../infrastructure/services/appwrite_pedidos_service.dart';
 
 class FacturaScreen extends StatefulWidget {
   final Pedido pedido;
@@ -240,9 +242,9 @@ class _FacturaScreenState extends State<FacturaScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        'Mi Tienda',
-                        style: TextStyle(
+                      Text(
+                        NegocioContexto.actual?.nombre ?? 'Mi Tienda',
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 24,
                           fontWeight: FontWeight.w700,
@@ -265,7 +267,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.grey[50],
+                    color: AppTheme.backgroundColor,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppTheme.borderColor),
                   ),
@@ -309,7 +311,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.grey[50],
+                    color: AppTheme.backgroundColor,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppTheme.borderColor),
                   ),
@@ -342,9 +344,9 @@ class _FacturaScreenState extends State<FacturaScreen> {
                                       ),
                                     ),
                                     Text(
-                                      '${item.cantidad} ${item.producto.unidad} x Bs. ${item.producto.precio.toStringAsFixed(2)}',
+                                      '${item.cantidad} ${item.producto.unidad} x Bs. ${item.precioUnitario.toStringAsFixed(2)}',
                                       style: TextStyle(
-                                        color: Colors.grey[600],
+                                        color: AppTheme.textLight,
                                         fontSize: 12,
                                       ),
                                     ),
@@ -389,7 +391,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
                               style: const TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.black,
+                                color: AppTheme.textDark,
                               ),
                             ),
                           ),
@@ -737,7 +739,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
           Text(
             label,
             style: TextStyle(
-              color: Colors.grey[600],
+              color: AppTheme.textLight,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -784,15 +786,26 @@ class _FacturaScreenState extends State<FacturaScreen> {
         throw Exception('No se pudo convertir la imagen a bytes');
       }
 
-      final directory = await getTemporaryDirectory();
       final fileName =
           'Comprobante_El_Jichi_${widget.pedido.id.substring(widget.pedido.id.length - 6)}_${DateTime.now().millisecondsSinceEpoch}.png';
-      final filePath = '${directory.path}/$fileName';
-      final file = File(filePath);
-      await file.writeAsBytes(imageBytes);
+
+      final XFile xFile;
+      if (kIsWeb) {
+        xFile = XFile.fromData(
+          imageBytes,
+          name: fileName,
+          mimeType: 'image/png',
+        );
+      } else {
+        final directory = await getTemporaryDirectory();
+        final filePath = '${directory.path}/$fileName';
+        final file = File(filePath);
+        await file.writeAsBytes(imageBytes);
+        xFile = XFile(filePath);
+      }
 
       await Share.shareXFiles(
-        [XFile(filePath)],
+        [xFile],
         text: 'Comprobante de compra - Mi Tienda',
         subject:
             'Comprobante #${widget.pedido.id.substring(widget.pedido.id.length - 6)}',

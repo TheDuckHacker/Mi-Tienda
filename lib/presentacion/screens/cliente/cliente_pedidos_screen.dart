@@ -4,8 +4,8 @@ import 'package:intl/intl.dart';
 import '../../../config/theme.dart';
 import '../../../config/models/pedido.dart';
 import '../../../provides/auth_provider.dart';
-import '../../../infrestructure/services/appwrite_service.dart';
-import '../../../infrestructure/services/appwrite_pedidos_service.dart';
+import '../../../infrastructure/services/appwrite_service.dart';
+import '../../../infrastructure/services/appwrite_pedidos_service.dart';
 import '../factura_screen.dart';
 
 class ClientePedidosScreen extends ConsumerStatefulWidget {
@@ -43,6 +43,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
         });
       }
     } catch (e) {
+      // Si Appwrite no inicializa, la pantalla queda en estado de carga vacío.
     }
   }
 
@@ -94,7 +95,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
               Icon(
                 Icons.shopping_bag_outlined,
                 size: 64,
-                color: Colors.grey[400],
+                color: AppTheme.iconMuted,
               ),
               const SizedBox(height: 16),
               const Text(
@@ -189,7 +190,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
                   const SizedBox(height: 8),
                   Text(
                     errorMessage,
-                    style: TextStyle(color: Colors.grey[700], fontSize: 14),
+                    style: TextStyle(color: AppTheme.textLight, fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
@@ -227,7 +228,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
                 Icon(
                   Icons.shopping_bag_outlined,
                   size: 64,
-                  color: Colors.grey[400],
+                  color: AppTheme.iconMuted,
                 ),
                 const SizedBox(height: 16),
                 const Text(
@@ -292,7 +293,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
                   const SizedBox(height: 8),
                   Text(
                     errorMessage,
-                    style: TextStyle(color: Colors.grey[700], fontSize: 14),
+                    style: TextStyle(color: AppTheme.textLight, fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
@@ -330,7 +331,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
                 Icon(
                   Icons.check_circle_outline,
                   size: 64,
-                  color: Colors.grey[400],
+                  color: AppTheme.iconMuted,
                 ),
                 const SizedBox(height: 16),
                 const Text(
@@ -395,7 +396,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
                   const SizedBox(height: 8),
                   Text(
                     errorMessage,
-                    style: TextStyle(color: Colors.grey[700], fontSize: 14),
+                    style: TextStyle(color: AppTheme.textLight, fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
@@ -430,7 +431,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.cancel_outlined, size: 64, color: Colors.grey[400]),
+                Icon(Icons.cancel_outlined, size: 64, color: AppTheme.iconMuted),
                 const SizedBox(height: 16),
                 const Text(
                   'No tienes pedidos cancelados',
@@ -701,10 +702,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
     );
 
     try {
-      await AppwritePedidosService.actualizarEstadoPedido(
-        pedido.id,
-        EstadoPedido.cancelado,
-      );
+      await AppwritePedidosService.cancelarPedido(pedido.id);
 
       if (context.mounted) {
         Navigator.pop(context); // Cerrar indicador de carga

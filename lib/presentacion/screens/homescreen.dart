@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/theme.dart';
+import '../../config/models/producto.dart';
+import '../../config/models/carrito_item.dart';
+import '../../config/models/usuario.dart';
 import '../../provides/productos_provider.dart';
 import '../../provides/carrito_provider.dart';
 import '../../provides/auth_provider.dart';
-import '../../widtges/producto_card.dart';
+import '../../widgets/producto_card.dart';
 import 'carrito_screen.dart';
 import 'chatbot_recetas_screen.dart';
 import 'chatbot_screen.dart';
@@ -34,12 +37,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final productosAsync = ref.watch(productosProvider);
     final carrito = ref.watch(carritoProvider);
     final usuario = ref.watch(authProvider);
+    final nombreTienda = usuario?.negocio?.nombre ?? 'Mi Tienda';
 
     return productosAsync.when(
       data: (productos) {
-
-        print('🏪 HomeScreen: Recibidos ${productos.length} productos');
-
         final categorias = [
           'Todos',
           ...productos.map((p) => p.categoria).toSet(),
@@ -49,9 +50,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ? productos
             : productos.where((p) => p.categoria == _selectedCategory).toList();
 
+        // 🐛 Fix: la búsqueda ahora respeta el filtro de categoría activa
         final productosBuscados = _searchController.text.isEmpty
             ? productosFiltrados
-            : productos
+            : productosFiltrados
                   .where(
                     (p) =>
                         p.nombre.toLowerCase().contains(
@@ -79,7 +81,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           flexibleSpace: Container(
             decoration: BoxDecoration(gradient: AppTheme.primaryGradient),
           ),
-          title: const Text('Mi Tienda'),
+          title: Text(nombreTienda),
         ),
         body: const Center(child: CircularProgressIndicator()),
       ),
@@ -88,7 +90,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           flexibleSpace: Container(
             decoration: BoxDecoration(gradient: AppTheme.primaryGradient),
           ),
-          title: const Text('Mi Tienda'),
+          title: Text(nombreTienda),
         ),
         body: Center(
           child: Column(
@@ -111,11 +113,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _buildHomeScreen(
     BuildContext context,
-    List<dynamic> productos,
+    List<Producto> productos,
     List<String> categorias,
-    List<dynamic> carrito,
-    dynamic usuario,
+    List<CarritoItem> carrito,
+    Usuario? usuario,
   ) {
+    final nombreTienda = usuario?.negocio?.nombre ?? 'Mi Tienda';
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -147,7 +150,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             const SizedBox(width: 12),
             Flexible(
               child: Text(
-                'Mi Tienda',
+                nombreTienda,
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 20,
@@ -160,7 +163,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
         ),
         actions: [
-
           Stack(
             children: [
               Container(
@@ -265,13 +267,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               }
             },
             itemBuilder: (context) {
-
               String nombreAMostrar = 'Invitado';
               if (usuario != null) {
                 if (usuario.nombre != null && usuario.nombre!.isNotEmpty) {
                   nombreAMostrar = usuario.nombre!;
                 } else if (usuario.email.isNotEmpty) {
-
                   nombreAMostrar = usuario.email.split('@')[0];
                 } else {
                   nombreAMostrar = 'Invitado';
@@ -311,7 +311,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 const PopupMenuDivider(),
 
-
                 if (usuario != null && usuario.email.isNotEmpty) ...[
                   PopupMenuItem(
                     value: 'profile',
@@ -340,7 +339,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                 ] else ...[
-
                   PopupMenuItem(
                     value: 'login',
                     child: Row(
@@ -359,7 +357,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       body: Column(
         children: [
-
           Container(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             decoration: const BoxDecoration(color: Colors.white),
@@ -367,7 +364,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               bottom: false,
               child: Column(
                 children: [
-
                   Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -491,13 +487,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         Icon(
                           Icons.inventory_2_outlined,
                           size: 64,
-                          color: Colors.grey[400],
+                          color: AppTheme.iconMuted,
                         ),
                         const SizedBox(height: 16),
                         Text(
                           'No hay productos en esta categoría',
                           style: TextStyle(
-                            color: Colors.grey[600],
+                            color: AppTheme.textLight,
                             fontSize: 16,
                           ),
                         ),

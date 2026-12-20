@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../config/models/usuario.dart';
-import '../infrestructure/services/appwrite_auth_service.dart';
+import '../infrastructure/services/appwrite_auth_service.dart';
+import '../infrastructure/services/negocio_contexto.dart';
 
 part 'auth_provider.g.dart';
 
@@ -17,14 +18,23 @@ class Auth extends _$Auth {
     return null;
   }
 
+  /// Publica el usuario y, antes que nada, su negocio en [NegocioContexto]
+  /// para que los servicios filtren los datos del negocio correcto.
+  void _publicar(Usuario? usuario) {
+    NegocioContexto.actual = usuario?.negocio;
+    if (ref.mounted) {
+      state = usuario;
+    }
+  }
+
   Future<void> _cargarUsuario() async {
     try {
       final usuario = await AppwriteAuthService.obtenerUsuarioActual();
-      if (usuario != null && ref.mounted) {
-        state = usuario;
+      if (usuario != null) {
+        _publicar(usuario);
       }
     } catch (e) {
-
+      // Sin sesión activa o sin red: el usuario sigue como invitado.
     }
   }
 
@@ -32,18 +42,12 @@ class Auth extends _$Auth {
     required String email,
     required String password,
   }) async {
-    try {
-      final usuario = await AppwriteAuthService.iniciarSesionConEmail(
-        email: email,
-        password: password,
-      );
-      if (ref.mounted) {
-        state = usuario;
-      }
-      return usuario;
-    } catch (e) {
-      rethrow;
-    }
+    final usuario = await AppwriteAuthService.iniciarSesionConEmail(
+      email: email,
+      password: password,
+    );
+    _publicar(usuario);
+    return usuario;
   }
 
   Future<Usuario> registrarConEmail({
@@ -51,43 +55,70 @@ class Auth extends _$Auth {
     required String password,
     required String nombre,
   }) async {
-    try {
-      final usuario = await AppwriteAuthService.registrarConEmail(
-        email: email,
-        password: password,
-        nombre: nombre,
-      );
-      if (ref.mounted) {
-        state = usuario;
-      }
-      return usuario;
-    } catch (e) {
-      rethrow;
-    }
+    final usuario = await AppwriteAuthService.registrarConEmail(
+      email: email,
+      password: password,
+      nombre: nombre,
+    );
+    _publicar(usuario);
+    return usuario;
   }
 
   Future<Usuario> iniciarSesionInvitado() async {
-    try {
-      final usuario = await AppwriteAuthService.iniciarSesionAnonimo();
-      if (ref.mounted) {
-        state = usuario;
-      }
-      return usuario;
-    } catch (e) {
-      rethrow;
-    }
+    final usuario = await AppwriteAuthService.iniciarSesionAnonimo();
+    _publicar(usuario);
+    return usuario;
+  }
+
+  /// Abre un negocio nuevo para el usuario actual (pasa a ser 'admin').
+  Future<Usuario> crearNegocio({
+    required String nombre,
+    bool importarDatosPrevios = false,
+  }) async {
+    final actual = state;
+    if (actual == null) throw Exception('Inicia sesión primero.');
+
+    final usuario = await AppwriteAuthService.crearNegocio(
+      usuario: actual,
+      nombre: nombre,
+      importarDatosPrevios: importarDatosPrevios,
+    );
+    _publicar(usuario);
+    return usuario;
+  }
+
+  /// Entra a una tienda existente usando su código.
+  Future<Usuario> unirseANegocio(String codigo) async {
+    final actual = state;
+    if (actual == null) throw Exception('Inicia sesión primero.');
+
+    final usuario = await AppwriteAuthService.unirseANegocio(
+      usuario: actual,
+      codigo: codigo,
+    );
+    _publicar(usuario);
+    return usuario;
+  }
+
+  /// Entra como empleado a la tienda de una invitación ya canjeada.
+  Future<Usuario> unirseComoEmpleado(String negocioId) async {
+    final actual = state;
+    if (actual == null) throw Exception('Inicia sesión primero.');
+
+    final usuario = await AppwriteAuthService.unirseComoEmpleado(
+      usuario: actual,
+      negocioId: negocioId,
+    );
+    _publicar(usuario);
+    return usuario;
   }
 
   Future<void> cerrarSesion() async {
     try {
       await AppwriteAuthService.cerrarSesion();
-      if (ref.mounted) {
-        state = null;
-      }
     } catch (e) {
-      if (ref.mounted) {
-        state = null;
-      }
+      // Aun si falla el cierre remoto, limpiamos el estado local.
     }
+    _publicar(null);
   }
 }

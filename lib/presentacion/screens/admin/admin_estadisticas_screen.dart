@@ -5,8 +5,9 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../config/theme.dart';
 import '../../../config/models/pedido.dart';
-import '../../../infrestructure/services/appwrite_service.dart';
-import '../../../infrestructure/services/appwrite_pedidos_service.dart';
+import '../../../provides/auth_provider.dart';
+import '../../../infrastructure/services/appwrite_service.dart';
+import '../../../infrastructure/services/appwrite_pedidos_service.dart';
 
 class AdminEstadisticasScreen extends ConsumerStatefulWidget {
   const AdminEstadisticasScreen({super.key});
@@ -20,6 +21,7 @@ class _AdminEstadisticasScreenState
     extends ConsumerState<AdminEstadisticasScreen> {
   bool _appwriteInicializado = false;
   String _periodoSeleccionado = 'Día'; // Día, Semana, Mes
+  Future<List<Pedido>>? _futurePedidos;
 
   @override
   void initState() {
@@ -32,6 +34,7 @@ class _AdminEstadisticasScreenState
     try {
       await initializeDateFormatting('es', null);
     } catch (e) {
+      // Si falla, el formateo de fecha usa el locale por defecto.
     }
   }
 
@@ -41,10 +44,18 @@ class _AdminEstadisticasScreenState
       if (mounted) {
         setState(() {
           _appwriteInicializado = true;
+          _futurePedidos = AppwritePedidosService.obtenerPedidos();
         });
       }
     } catch (e) {
+      // Si Appwrite no inicializa, la pantalla queda en estado de carga vacío.
     }
+  }
+
+  void _recargarPedidos() {
+    setState(() {
+      _futurePedidos = AppwritePedidosService.obtenerPedidos();
+    });
   }
 
   @override
@@ -147,54 +158,11 @@ class _AdminEstadisticasScreenState
               ),
             ],
           ),
-          PopupMenuButton<String>(
-            icon: const Icon(
-              Icons.filter_list_rounded,
-              color: AppTheme.textDark,
-            ),
-            onSelected: (value) {
-              setState(() {
-                _periodoSeleccionado = value;
-              });
-            },
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'Día',
-                child: Row(
-                  children: [
-                    Icon(Icons.today_rounded, size: 20),
-                    SizedBox(width: 8),
-                    Text('Por Día'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'Semana',
-                child: Row(
-                  children: [
-                    Icon(Icons.date_range_rounded, size: 20),
-                    SizedBox(width: 8),
-                    Text('Por Semana'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'Mes',
-                child: Row(
-                  children: [
-                    Icon(Icons.calendar_month_rounded, size: 20),
-                    SizedBox(width: 8),
-                    Text('Por Mes'),
-                  ],
-                ),
-              ),
-            ],
-          ),
         ],
       ),
       backgroundColor: AppTheme.backgroundColor,
       body: FutureBuilder<List<Pedido>>(
-        future: AppwritePedidosService.obtenerPedidos(),
+        future: _futurePedidos,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -210,7 +178,7 @@ class _AdminEstadisticasScreenState
                   Text('Error: ${snapshot.error}'),
                   const SizedBox(height: 16),
                   ElevatedButton(
-                    onPressed: () => setState(() {}),
+                    onPressed: _recargarPedidos,
                     child: const Text('Reintentar'),
                   ),
                 ],
@@ -226,7 +194,8 @@ class _AdminEstadisticasScreenState
 
           return RefreshIndicator(
             onRefresh: () async {
-              setState(() {});
+              _recargarPedidos();
+              await _futurePedidos;
             },
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
@@ -297,7 +266,7 @@ class _AdminEstadisticasScreenState
                           'Pedidos',
                           '${estadisticas['totalPedidos'] ?? 0}',
                           Icons.shopping_bag_rounded,
-                          Colors.blue,
+                          AppTheme.darkRed,
                         ),
                       ),
                     ],
@@ -341,7 +310,7 @@ class _AdminEstadisticasScreenState
                           'Promedio',
                           'Bs. ${estadisticas['promedioVenta']?.toStringAsFixed(2) ?? '0.00'}',
                           Icons.trending_up_rounded,
-                          Colors.purple,
+                          AppTheme.textDark,
                         ),
                       ),
                     ],
@@ -402,27 +371,11 @@ class _AdminEstadisticasScreenState
         return 'Sem ${DateFormat('dd/MM').format(inicioSemana)}';
       });
     } else if (periodo == 'Mes') {
+      // DateTime normaliza meses automáticamente: mes 0 = dic del año anterior
+      const meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
       periodos = List.generate(6, (i) {
         final fecha = DateTime(ahora.year, ahora.month - i, 1);
-        try {
-          return DateFormat('MMM yyyy', 'es').format(fecha);
-        } catch (e) {
-          final meses = [
-            'Ene',
-            'Feb',
-            'Mar',
-            'Abr',
-            'May',
-            'Jun',
-            'Jul',
-            'Ago',
-            'Sep',
-            'Oct',
-            'Nov',
-            'Dic',
-          ];
-          return '${meses[fecha.month - 1]} ${fecha.year}';
-        }
+        return '${meses[fecha.month - 1]} ${fecha.year}';
       });
     }
 
@@ -496,6 +449,7 @@ class _AdminEstadisticasScreenState
               (ventasPorPeriodo[periodoKey] ?? 0) + total;
         }
       } catch (e) {
+        // Ignoramos pedidos con datos corruptos al acumular ventas.
       }
     }
 
@@ -639,7 +593,7 @@ class _AdminEstadisticasScreenState
                           Text(
                             entry.key,
                             style: const TextStyle(
-                              fontSize: 10,
+                              fontSize: 12,
                               color: AppTheme.textLight,
                             ),
                             textAlign: TextAlign.center,
@@ -650,7 +604,7 @@ class _AdminEstadisticasScreenState
                           Text(
                             'Bs. ${entry.value.toStringAsFixed(0)}',
                             style: const TextStyle(
-                              fontSize: 9,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: AppTheme.textDark,
                             ),
@@ -866,7 +820,9 @@ class _AdminEstadisticasScreenState
       final extracto = StringBuffer();
       extracto.writeln('═══════════════════════════════════════');
       extracto.writeln('     EXTRACTO DE ESTADÍSTICAS');
-      extracto.writeln('     Mi Tienda - La Tienda El Jichi');
+      extracto.writeln(
+        '     ${ref.read(authProvider)?.negocio?.nombre ?? 'Mi Tienda'}',
+      );
       extracto.writeln('═══════════════════════════════════════');
       extracto.writeln('');
       extracto.writeln('Fecha de Generación: $fecha');
@@ -1018,7 +974,7 @@ class _AdminEstadisticasScreenState
               backgroundColor: AppTheme.greenSuccess,
             ),
           );
-          setState(() {});
+          _recargarPedidos();
         }
       } catch (e) {
         if (context.mounted) {
@@ -1071,7 +1027,7 @@ class _AdminEstadisticasScreenState
               backgroundColor: AppTheme.greenSuccess,
             ),
           );
-          setState(() {});
+          _recargarPedidos();
         }
       } catch (e) {
         if (context.mounted) {
@@ -1124,7 +1080,7 @@ class _AdminEstadisticasScreenState
               backgroundColor: AppTheme.greenSuccess,
             ),
           );
-          setState(() {});
+          _recargarPedidos();
         }
       } catch (e) {
         if (context.mounted) {

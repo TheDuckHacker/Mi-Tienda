@@ -1,5 +1,5 @@
 name: la_tienda_el_jichi
-description: "A new Flutter project."
+description: "Aplicación de gestión de tienda con panel de administración web y móvil"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev

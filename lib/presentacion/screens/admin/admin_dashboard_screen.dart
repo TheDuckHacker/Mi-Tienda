@@ -3,13 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../config/theme.dart';
 import '../../../provides/auth_provider.dart';
-import '../../../infrestructure/services/appwrite_service.dart';
-import '../../../infrestructure/services/appwrite_pedidos_service.dart';
+import '../../../infrastructure/services/appwrite_service.dart';
+import '../../../infrastructure/services/appwrite_pedidos_service.dart';
+import '../../../erp/screens/erp_hub_screen.dart';
 import 'admin_products_screen.dart';
 import 'admin_pedidos_screen.dart';
 import 'admin_estadisticas_screen.dart';
 import 'admin_usuarios_screen.dart';
 import 'admin_qr_config_screen.dart';
+import '../../../widgets/codigo_negocio_tarjeta.dart';
 import '../login_screen.dart';
 
 class AdminDashboardScreen extends ConsumerStatefulWidget {
@@ -21,7 +23,7 @@ class AdminDashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
-  bool _appwriteInicializado = false;
+  Future<int>? _futurePagosPendientes;
 
   @override
   void initState() {
@@ -34,14 +36,15 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       await AppwriteService.initialize();
       if (mounted) {
         setState(() {
-          _appwriteInicializado = true;
+          _futurePagosPendientes = _obtenerCantidadPagosPendientes();
         });
       }
-    } catch (e) {}
+    } catch (e) {
+      // Si Appwrite no inicializa, el dashboard se muestra sin el contador.
+    }
   }
 
   Future<int> _obtenerCantidadPagosPendientes() async {
-    if (!_appwriteInicializado) return 0;
     try {
       final pagosPendientes =
           await AppwritePedidosService.obtenerPagosPendientes();
@@ -146,7 +149,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Bienvenido, Administrador',
+                                        usuario?.negocio?.nombre ??
+                                            'Bienvenido, Administrador',
                                         style: TextStyle(
                                           color: Colors.white,
                                           fontSize: isWeb ? 28 : 20,
@@ -208,6 +212,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                             ),
                           ),
                         ),
+                        if (usuario?.negocio != null) ...[
+                          const SizedBox(height: 16),
+                          CodigoNegocioTarjeta(negocio: usuario!.negocio!),
+                        ],
                         const SizedBox(height: 24),
 
                         Text(
@@ -220,7 +228,6 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                         ),
                         const SizedBox(height: 16),
 
-                        // Grid responsive para web, lista para móvil
                         isWideScreen
                             ? _buildGridLayout(context)
                             : _buildListLayout(context),
@@ -238,7 +245,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
 
   Widget _buildGridLayout(BuildContext context) {
     return FutureBuilder<int>(
-      future: _obtenerCantidadPagosPendientes(),
+      future: _futurePagosPendientes,
       builder: (context, snapshot) {
         final cantidadPendientes = snapshot.data ?? 0;
 
@@ -250,6 +257,19 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
           mainAxisSpacing: 16,
           childAspectRatio: 1.2,
           children: [
+            _buildAdminCard(
+              context,
+              icon: Icons.storefront_rounded,
+              title: 'Mi negocio (ERP)',
+              subtitle: 'Vender, inventario, caja, reportes y equipo',
+              color: AppTheme.primaryRed,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ErpHubScreen()),
+                );
+              },
+            ),
             _buildAdminCard(
               context,
               icon: Icons.inventory_2_outlined,
@@ -270,7 +290,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               icon: Icons.analytics_outlined,
               title: 'Estadísticas',
               subtitle: 'Ventas, productos más vendidos, etc.',
-              color: AppTheme.primaryYellow,
+              color: AppTheme.primaryRed,
               onTap: () {
                 Navigator.push(
                   context,
@@ -289,7 +309,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                   : 'Ver y gestionar pedidos de clientes',
               color: cantidadPendientes > 0
                   ? AppTheme.primaryYellow
-                  : Colors.blue,
+                  : AppTheme.primaryRed,
               badge: cantidadPendientes > 0 ? cantidadPendientes : null,
               onTap: () {
                 Navigator.push(
@@ -302,8 +322,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               context,
               icon: Icons.people_outline_rounded,
               title: 'Gestión de Usuarios',
-              subtitle: 'Ver usuarios y asignar roles',
-              color: Colors.green,
+              subtitle: 'Ver Usuarios',
+              color: AppTheme.primaryRed,
               onTap: () {
                 Navigator.push(
                   context,
@@ -339,6 +359,20 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       children: [
         _buildAdminCard(
           context,
+          icon: Icons.storefront_rounded,
+          title: 'Mi negocio (ERP)',
+          subtitle: 'Vender, inventario, caja, reportes y equipo',
+          color: AppTheme.primaryRed,
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ErpHubScreen()),
+            );
+          },
+        ),
+        const SizedBox(height: 12),
+        _buildAdminCard(
+          context,
           icon: Icons.inventory_2_outlined,
           title: 'Gestión de Productos',
           subtitle: 'Agregar, editar y eliminar productos',
@@ -356,7 +390,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
           icon: Icons.analytics_outlined,
           title: 'Estadísticas',
           subtitle: 'Ventas, productos más vendidos, etc.',
-          color: AppTheme.primaryYellow,
+          color: AppTheme.primaryRed,
           onTap: () {
             Navigator.push(
               context,
@@ -368,7 +402,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         ),
         const SizedBox(height: 12),
         FutureBuilder<int>(
-          future: _obtenerCantidadPagosPendientes(),
+          future: _futurePagosPendientes,
           builder: (context, snapshot) {
             final cantidadPendientes = snapshot.data ?? 0;
             return _buildAdminCard(
@@ -380,7 +414,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                   : 'Ver y gestionar pedidos de clientes',
               color: cantidadPendientes > 0
                   ? AppTheme.primaryYellow
-                  : Colors.blue,
+                  : AppTheme.primaryRed,
               badge: cantidadPendientes > 0 ? cantidadPendientes : null,
               onTap: () {
                 Navigator.push(
@@ -396,8 +430,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
           context,
           icon: Icons.people_outline_rounded,
           title: 'Gestión de Usuarios',
-          subtitle: 'Ver usuarios y asignar roles',
-          color: Colors.green,
+          subtitle: 'Ver Usuarios',
+          color: AppTheme.primaryRed,
           onTap: () {
             Navigator.push(
               context,
@@ -449,10 +483,18 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
+                  color: color == AppTheme.primaryYellow
+                      ? AppTheme.yellowTint
+                      : AppTheme.redTint,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: color, size: 24),
+                child: Icon(
+                  icon,
+                  color: color == AppTheme.primaryYellow
+                      ? AppTheme.textDark
+                      : AppTheme.primaryRed,
+                  size: 24,
+                ),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -502,7 +544,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                         child: Text(
                           '$badge',
                           style: const TextStyle(
-                            color: Colors.black,
+                            color: AppTheme.textDark,
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                           ),

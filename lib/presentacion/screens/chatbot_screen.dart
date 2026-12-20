@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/theme.dart';
-import '../../infrestructure/services/chatbot_service.dart';
+import '../../infrastructure/services/chatbot_service.dart';
+import '../../provides/auth_provider.dart';
 import '../../provides/carrito_provider.dart';
 import '../../provides/productos_provider.dart';
 import '../../config/models/producto.dart';
@@ -24,9 +25,10 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
   @override
   void initState() {
     super.initState();
+    final nombreTienda = ref.read(authProvider)?.negocio?.nombre ?? 'Mi Tienda';
     _mensajes.add({
       'mensaje':
-          '¡Hola! 👋 Soy la Caserita de Mi Tienda. ¿En qué puedo ayudarte hoy?',
+          '¡Hola! 👋 Soy la Caserita de $nombreTienda. ¿En qué puedo ayudarte hoy?',
       'tipo': 'bot',
     });
   }
@@ -653,7 +655,7 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
               ),
               child: const Icon(
                 Icons.person_outline_rounded,
-                color: Colors.black,
+                color: AppTheme.textDark,
                 size: 22,
               ),
             ),

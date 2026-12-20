@@ -2,11 +2,14 @@ import 'producto.dart';
 
 class CarritoItem {
   final Producto producto;
-  int cantidad;
+  final int cantidad; // final: estado inmutable para Riverpod
 
-  CarritoItem({required this.producto, this.cantidad = 1});
+  const CarritoItem({required this.producto, this.cantidad = 1});
 
-  double get subtotal => producto.precio * cantidad;
+  /// Precio de cada unidad (baja si la cantidad alcanza el precio por mayor).
+  double get precioUnitario => producto.precioPara(cantidad);
+
+  double get subtotal => precioUnitario * cantidad;
 
   CarritoItem copyWith({Producto? producto, int? cantidad}) {
     return CarritoItem(
