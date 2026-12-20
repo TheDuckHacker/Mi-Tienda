@@ -22,6 +22,9 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
   final _descripcionController = TextEditingController();
   final _precioController = TextEditingController();
   final _stockController = TextEditingController();
+  final _costoController = TextEditingController();
+  final _stockMinimoController = TextEditingController();
+  final _codigoBarrasController = TextEditingController();
   final _unidadController = TextEditingController();
   final _categoriaController = TextEditingController();
   final _imagenController = TextEditingController();
@@ -38,6 +41,9 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
     _descripcionController.dispose();
     _precioController.dispose();
     _stockController.dispose();
+    _costoController.dispose();
+    _stockMinimoController.dispose();
+    _codigoBarrasController.dispose();
     _unidadController.dispose();
     _categoriaController.dispose();
     _imagenController.dispose();
@@ -90,6 +96,9 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
     _descripcionController.clear();
     _precioController.clear();
     _stockController.clear();
+    _costoController.clear();
+    _stockMinimoController.clear();
+    _codigoBarrasController.clear();
     _unidadController.clear();
     _categoriaController.clear();
     _nuevaCategoriaController.clear();
@@ -106,6 +115,9 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
       _descripcionController.text = producto.descripcion;
       _precioController.text = producto.precio.toString();
       _stockController.text = producto.stock.toString();
+      _costoController.text = producto.costo == 0 ? '' : producto.costo.toString();
+      _stockMinimoController.text = producto.stockMinimo == 0 ? '' : producto.stockMinimo.toString();
+      _codigoBarrasController.text = producto.codigoBarras;
       _unidadController.text = producto.unidad;
       _categoriaController.text = producto.categoria;
       _categoriaSeleccionada = producto.categoria;
@@ -410,6 +422,51 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                               ? 'Este campo es requerido'
                               : null,
                         ),
+                        const SizedBox(height: 16),
+
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildModernTextField(
+                                controller: _costoController,
+                                label: 'Costo (Bs)',
+                                icon: Icons.price_change_outlined,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                validator: (value) {
+                                  if ((value ?? '').trim().isEmpty) return null;
+                                  return double.tryParse(value!.trim()) == null
+                                      ? 'Número inválido'
+                                      : null;
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _buildModernTextField(
+                                controller: _stockMinimoController,
+                                label: 'Stock mínimo',
+                                icon: Icons.notification_important_outlined,
+                                keyboardType: TextInputType.number,
+                                validator: (value) {
+                                  if ((value ?? '').trim().isEmpty) return null;
+                                  return int.tryParse(value!.trim()) == null
+                                      ? 'Número inválido'
+                                      : null;
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+
+                        _buildModernTextField(
+                          controller: _codigoBarrasController,
+                          label: 'Código de barras (opcional)',
+                          icon: Icons.qr_code_scanner_rounded,
+                        ),
                         const SizedBox(height: 32),
 
                         Row(
@@ -506,6 +563,9 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
       descripcion: _descripcionController.text.trim(),
       precio: double.parse(_precioController.text),
       stock: int.parse(_stockController.text),
+      costo: double.tryParse(_costoController.text.trim()) ?? 0,
+      stockMinimo: int.tryParse(_stockMinimoController.text.trim()) ?? 0,
+      codigoBarras: _codigoBarrasController.text.trim(),
       unidad: _unidadController.text.trim(),
       categoria: _categoriaSeleccionada ?? _categoriaController.text.trim(),
       imagen: imagenUrl,

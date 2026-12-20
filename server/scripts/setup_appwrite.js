@@ -1,0 +1,256 @@
+#!/usr/bin/env node
+/**
+ * Crea (o completa) el esquema de Appwrite que necesita la app:
+ * la tabla de negocios, las tablas del ERP y las columnas/índices nuevos
+ * de productos, pedidos y usuarios. Es idempotente: puedes ejecutarlo varias
+ * veces y solo crea lo que falte.
+ *
+ * Uso (desde la carpeta server):
+ *   APPWRITE_API_KEY=tu_clave node scripts/setup_appwrite.js
+ *   APPWRITE_API_KEY=tu_clave node scripts/setup_appwrite.js --bloquear-pedidos
+ *   node scripts/setup_appwrite.js --ver        (solo muestra qué haría)
+ *
+ * La API key necesita permisos de escritura sobre bases de datos / tablas,
+ * columnas e índices (además de filas, que ya usa el servidor).
+ *
+ * --bloquear-pedidos  quita los permisos a nivel de tabla de "pedidos" y deja
+ *                     la seguridad por fila activada. Es lo que aísla los
+ *                     pedidos entre tiendas. Hazlo cuando ya uses el servidor
+ *                     para crear pedidos.
+ */
+const axios = require('axios');
+const { ENDPOINT, PROJECT_ID, DATABASE_ID, TABLAS, API_KEY, headersAdmin } = require('../appwrite');
+
+const SOLO_VER = process.argv.includes('--ver');
+const BLOQUEAR_PEDIDOS = process.argv.includes('--bloquear-pedidos');
+
+// Tipos de columna
+const s = (key, size = 100, required = false) => ({ tipo: 'string', key, size, required });
+const f = (key) => ({ tipo: 'float', key, required: false });
+const i = (key) => ({ tipo: 'integer', key, required: false });
+const b = (key, def) => ({ tipo: 'boolean', key, required: false, default: def });
+
+const NEGOCIO_ID = s('negocioId', 36, false);
+
+// `nueva: true` → se crea la tabla; si no, solo se completan columnas e índices.
+const ESQUEMA = [
+  {
+    id: TABLAS.negocios, nombre: 'negocios', nueva: true, permisos: ['create("users")'], rowSecurity: true,
+    columnas: [s('nombre', 100, true), s('codigo', 12, true), s('duenoId', 36, true), s('fechaCreacion', 40), i('ultimaVenta')],
+    indices: [{ cols: ['codigo'], tipo: 'unique' }, { cols: ['duenoId'] }],
+  },
+  {
+    id: TABLAS.productos, nombre: 'productos',
+    columnas: [NEGOCIO_ID, f('costo'), i('stockMinimo'), s('codigoBarras', 64)],
+    indices: [{ cols: ['negocioId'] }, { cols: ['codigoBarras'] }],
+  },
+  { id: TABLAS.pedidos, nombre: 'pedidos', columnas: [NEGOCIO_ID], indices: [{ cols: ['negocioId'] }] },
+  { id: TABLAS.usuarios, nombre: 'usuarios', columnas: [NEGOCIO_ID], indices: [{ cols: ['negocioId'] }] },
+
+  {
+    id: TABLAS.clientes, nombre: 'ERP clientes', nueva: true,
+    columnas: [s('negocioId', 36, true), s('nombre', 100, true), s('telefono', 30), s('direccion', 200), f('saldo'), s('fechaCreacion', 40)],
+    indices: [{ cols: ['negocioId'] }, { cols: ['nombre'] }],
+  },
+  {
+    id: TABLAS.proveedores, nombre: 'ERP proveedores', nueva: true,
+    columnas: [s('negocioId', 36, true), s('nombre', 100, true), s('telefono', 30), s('direccion', 200), f('saldo'), s('fechaCreacion', 40)],
+    indices: [{ cols: ['negocioId'] }, { cols: ['nombre'] }],
+  },
+  {
+    id: TABLAS.ventas, nombre: 'ERP ventas', nueva: true,
+    columnas: [
+      s('negocioId', 36, true), i('numero'), s('fecha', 40), s('items', 100000), f('subtotal'), f('descuento'), f('total'),
+      f('costoTotal'), s('metodoPago', 20), s('clienteId', 36), s('clienteNombre', 100), s('usuarioId', 36),
+      s('vendedorNombre', 100), s('cajaId', 36), s('estado', 20), f('pagado'), f('saldo'), s('refCliente', 64),
+      s('origen', 20), s('pedidoId', 36), s('nota', 200), s('anuladaPor', 36), s('fechaAnulacion', 40),
+    ],
+    indices: [{ cols: ['negocioId'] }, { cols: ['fecha'] }, { cols: ['refCliente'] }, { cols: ['cajaId'] }, { cols: ['usuarioId'] }],
+  },
+  {
+    id: TABLAS.compras, nombre: 'ERP compras', nueva: true,
+    columnas: [
+      s('negocioId', 36, true), s('fecha', 40), s('proveedorId', 36), s('proveedorNombre', 100), s('items', 100000),
+      f('total'), f('pagado'), f('saldo'), s('metodoPago', 20), s('usuarioId', 36), s('cajaId', 36), s('nota', 200),
+    ],
+    indices: [{ cols: ['negocioId'] }, { cols: ['fecha'] }, { cols: ['cajaId'] }],
+  },
+  {
+    id: TABLAS.movimientos, nombre: 'ERP movimientos de stock', nueva: true,
+    columnas: [
+      s('negocioId', 36, true), s('productoId', 36), s('productoNombre', 100), s('tipo', 20), f('cantidad'),
+      f('stockResultante'), s('referencia', 64), s('usuarioId', 36), s('fecha', 40), s('nota', 200),
+    ],
+    indices: [{ cols: ['negocioId'] }, { cols: ['productoId'] }, { cols: ['fecha'] }],
+  },
+  {
+    id: TABLAS.gastos, nombre: 'ERP gastos', nueva: true,
+    columnas: [s('negocioId', 36, true), s('fecha', 40), s('concepto', 200), s('categoria', 50), f('monto'), s('usuarioId', 36), s('cajaId', 36)],
+    indices: [{ cols: ['negocioId'] }, { cols: ['fecha'] }, { cols: ['cajaId'] }],
+  },
+  {
+    id: TABLAS.cajas, nombre: 'ERP cajas', nueva: true,
+    columnas: [
+      s('negocioId', 36, true), s('estado', 20), s('abiertaPor', 36), s('abiertaPorNombre', 100), s('fechaApertura', 40),
+      f('montoInicial'), s('fechaCierre', 40), s('cerradaPor', 36), f('montoContado'), f('montoEsperado'), f('diferencia'),
+    ],
+    indices: [{ cols: ['negocioId'] }, { cols: ['estado'] }, { cols: ['fechaApertura'] }],
+  },
+  {
+    id: TABLAS.pagos, nombre: 'ERP pagos de deudas', nueva: true,
+    columnas: [
+      s('negocioId', 36, true), s('tipo', 20), s('entidadId', 36), s('entidadNombre', 100), f('monto'),
+      s('metodo', 20), s('fecha', 40), s('usuarioId', 36), s('cajaId', 36), s('nota', 200),
+    ],
+    indices: [{ cols: ['negocioId'] }, { cols: ['entidadId'] }, { cols: ['cajaId'] }, { cols: ['fecha'] }],
+  },
+  {
+    id: TABLAS.empleados, nombre: 'ERP empleados', nueva: true,
+    columnas: [
+      s('negocioId', 36, true), s('usuarioId', 36), s('email', 150), s('nombre', 100), s('rol', 20),
+      s('codigoInvitacion', 16), b('activo', true), s('fechaCreacion', 40),
+    ],
+    indices: [{ cols: ['negocioId'] }, { cols: ['usuarioId'] }, { cols: ['codigoInvitacion'] }],
+  },
+  {
+    id: TABLAS.auditoria, nombre: 'ERP auditoría', nueva: true,
+    columnas: [s('negocioId', 36, true), s('usuarioId', 36), s('usuarioNombre', 100), s('rol', 20), s('accion', 50), s('detalle', 500), s('fecha', 40)],
+    indices: [{ cols: ['negocioId'] }, { cols: ['fecha'] }],
+  },
+];
+
+const base = `${ENDPOINT}/tablesdb/${DATABASE_ID}/tables`;
+const llamar = (metodo, url, data) =>
+  axios({ method: metodo, url, data, headers: headersAdmin(), timeout: 30000 });
+
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = (m) => console.log(m);
+
+async function existeTabla(id) {
+  try {
+    const r = await llamar('get', `${base}/${id}`);
+    return r.data;
+  } catch (e) {
+    if (e.response?.status === 404) return null;
+    throw e;
+  }
+}
+
+async function columnasActuales(id) {
+  const r = await llamar('get', `${base}/${id}/columns`);
+  return r.data.columns || [];
+}
+
+async function crearColumna(tabla, c) {
+  const cuerpo = { key: c.key, required: c.required };
+  if (c.tipo === 'string') cuerpo.size = c.size;
+  if (c.default !== undefined) cuerpo.default = c.default;
+  try {
+    await llamar('post', `${base}/${tabla}/columns/${c.tipo}`, cuerpo);
+    return true;
+  } catch (e) {
+    if (e.response?.status === 409) return false;
+    throw e;
+  }
+}
+
+// Las columnas se crean de forma asíncrona: hay que esperar a que estén listas
+// antes de crear índices sobre ellas.
+async function esperarColumnas(tabla) {
+  for (let intento = 0; intento < 60; intento++) {
+    const columnas = await columnasActuales(tabla);
+    if (columnas.every((c) => c.status === 'available')) return;
+    if (columnas.some((c) => c.status === 'failed')) {
+      throw new Error(`Una columna de ${tabla} falló: ${columnas.filter((c) => c.status === 'failed').map((c) => c.key).join(', ')}`);
+    }
+    await esperar(2000);
+  }
+  throw new Error(`Las columnas de ${tabla} tardaron demasiado en estar listas. Vuelve a ejecutar el script.`);
+}
+
+async function prepararTabla(t) {
+  const existente = await existeTabla(t.id);
+
+  if (!existente) {
+    if (!t.nueva) {
+      log(`  ✖ La tabla existente "${t.nombre}" (${t.id}) no se encontró. Revisa el ID en appwrite_config.dart y appwrite.js.`);
+      return false;
+    }
+    log(`  + creando tabla "${t.nombre}"`);
+    if (!SOLO_VER) {
+      await llamar('post', base, {
+        tableId: t.id,
+        name: t.nombre,
+        permissions: t.permisos || [],
+        rowSecurity: t.rowSecurity === true,
+      });
+    }
+  }
+
+  const tenidas = SOLO_VER && !existente ? [] : (await columnasActuales(t.id)).map((c) => c.key);
+  let creadas = 0;
+  for (const c of t.columnas) {
+    if (tenidas.includes(c.key)) continue;
+    log(`  + columna ${t.nombre}.${c.key} (${c.tipo})`);
+    if (!SOLO_VER) await crearColumna(t.id, c);
+    creadas++;
+  }
+
+  if (SOLO_VER) return true;
+  if (creadas > 0) await esperarColumnas(t.id);
+
+  const r = await llamar('get', `${base}/${t.id}/indexes`);
+  const indices = (r.data.indexes || []).map((x) => x.key);
+  for (const ix of t.indices || []) {
+    const key = `idx_${ix.cols.join('_')}`;
+    if (indices.includes(key)) continue;
+    log(`  + índice ${t.nombre}.${key}${ix.tipo === 'unique' ? ' (único)' : ''}`);
+    try {
+      await llamar('post', `${base}/${t.id}/indexes`, { key, type: ix.tipo || 'key', columns: ix.cols });
+    } catch (e) {
+      if (e.response?.status !== 409) throw e;
+    }
+  }
+  return true;
+}
+
+async function bloquearPedidos() {
+  const t = await existeTabla(TABLAS.pedidos);
+  if (!t) return log('  ✖ No se encontró la tabla de pedidos.');
+  log('  ~ quitando permisos a nivel de tabla de "pedidos" (seguridad por fila activa)');
+  if (SOLO_VER) return;
+  await llamar('put', `${base}/${TABLAS.pedidos}`, {
+    name: t.name,
+    permissions: [],
+    rowSecurity: true,
+    enabled: t.enabled !== false,
+  });
+}
+
+(async () => {
+  if (!API_KEY && !SOLO_VER) {
+    console.error('Falta APPWRITE_API_KEY. Ejemplo: APPWRITE_API_KEY=xxxx node scripts/setup_appwrite.js');
+    process.exit(1);
+  }
+  log(`Appwrite: ${ENDPOINT}  proyecto ${PROJECT_ID}${SOLO_VER ? '  (solo ver, no se cambia nada)' : ''}\n`);
+
+  let todoBien = true;
+  try {
+    for (const t of ESQUEMA) {
+      log(`• ${t.nombre}`);
+      todoBien = (await prepararTabla(t)) && todoBien;
+    }
+    if (BLOQUEAR_PEDIDOS) {
+      log('• bloqueo de pedidos');
+      await bloquearPedidos();
+    }
+  } catch (e) {
+    const detalle = e.response?.data?.message || e.message;
+    console.error(`\n✖ Error: ${detalle}`);
+    if (e.response?.status === 401) console.error('  La API key no tiene permisos suficientes (necesita escribir tablas, columnas e índices).');
+    process.exit(1);
+  }
+
+  log(todoBien ? '\n✔ Esquema listo.' : '\n⚠ Terminó con avisos (revisa los ✖).');
+  if (!BLOQUEAR_PEDIDOS) log('Tip: cuando uses el servidor para pedidos, ejecuta también con --bloquear-pedidos.');
+})();

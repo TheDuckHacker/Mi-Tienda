@@ -5,6 +5,7 @@ import 'negocio_contexto.dart';
 import '../../config/appwrite_config.dart';
 import '../../config/models/pedido.dart';
 import '../../config/server_config.dart';
+import '../../erp/erp_api.dart';
 
 class AppwritePedidosService {
   static final Dio _dio = Dio();
@@ -19,13 +20,13 @@ class AppwritePedidosService {
     Map<String, dynamic> cuerpo = const {},
   }) async {
     try {
-      final jwt = await AppwriteService.account.createJWT();
+      final jwt = await AppwriteService.jwtParaServidor();
 
       final response = await _dio.post(
         '${ServerConfig.baseUrl}/api/pedidos$ruta',
         data: cuerpo,
         options: Options(
-          headers: {'Authorization': 'Bearer ${jwt.jwt}'},
+          headers: {'Authorization': 'Bearer $jwt'},
           validateStatus: (status) => status != null && status < 600,
           // El plan gratuito de Render tarda ~50 s en despertar.
           receiveTimeout: const Duration(seconds: 90),
@@ -218,6 +219,12 @@ class AppwritePedidosService {
     String pedidoId,
     EstadoPedido nuevoEstado,
   ) async {
+    // Entregar un pedido descuenta el stock y lo registra como venta: lo hace
+    // el servidor para que sea una sola operación consistente.
+    if (nuevoEstado == EstadoPedido.completado) {
+      return ErpApi.completarPedido(pedidoId);
+    }
+
     try {
       await AppwriteService.tablesDB.updateRow(
         databaseId: AppwriteConfig.databaseId,
@@ -265,6 +272,15 @@ class AppwritePedidosService {
     bool pagoRecibido, {
     String? observaciones,
   }) async {
+    // Pago recibido = el pedido se entrega: stock y venta los resuelve el servidor.
+    if (pagoRecibido) {
+      return ErpApi.completarPedido(
+        pedidoId,
+        pagoVerificado: true,
+        observaciones: observaciones,
+      );
+    }
+
     try {
       final pedido = await obtenerPedidoPorId(pedidoId);
 

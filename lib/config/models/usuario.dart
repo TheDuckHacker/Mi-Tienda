@@ -5,7 +5,7 @@ class Usuario {
   final String email;
   final String? nombre;
 
-  /// 'admin' (dueño de su negocio), 'cliente' o 'invitado'.
+  /// 'admin' (dueño de su negocio), 'empleado', 'cliente' o 'invitado'.
   final String rol;
   final DateTime fechaCreacion;
 
@@ -27,6 +27,7 @@ class Usuario {
   });
 
   bool get esAdmin => rol == 'admin';
+  bool get esEmpleado => rol == 'empleado';
   bool get esCliente => rol == 'cliente';
   bool get esInvitado => rol == 'invitado';
 

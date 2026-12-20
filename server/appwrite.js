@@ -8,7 +8,19 @@ const DATABASE_ID = '6929b7bb002d30d165c6';
 const TABLAS = {
   productos: '692f3025f1db0296857b',
   pedidos: '692f302fc0775e183b7f',
+  usuarios: '692f301e48db6e88ae23',
   negocios: process.env.APPWRITE_NEGOCIOS_COLLECTION_ID || 'negocios',
+  // Tablas del ERP: solo el servidor las toca (con la API key).
+  clientes: 'erp_clientes',
+  proveedores: 'erp_proveedores',
+  ventas: 'erp_ventas',
+  compras: 'erp_compras',
+  movimientos: 'erp_movimientos',
+  gastos: 'erp_gastos',
+  cajas: 'erp_cajas',
+  pagos: 'erp_pagos',
+  empleados: 'erp_empleados',
+  auditoria: 'erp_auditoria',
 };
 
 // API key de Appwrite con permisos de lectura/escritura sobre filas.
@@ -25,7 +37,21 @@ const headersPublicos = {
 const headersAdmin = () => ({ ...headersPublicos, 'X-Appwrite-Key': API_KEY });
 
 const urlFilas = (tabla) =>
-  `${ENDPOINT}/tablesdb/${DATABASE_ID}/tables/${TABLAS[tabla]}/rows`;
+  `${ENDPOINT}/tablesdb/${DATABASE_ID}/tables/${TABLAS[tabla] || tabla}/rows`;
+
+// Constructores de consultas de Appwrite (formato JSON).
+const q = {
+  equal: (attr, valor) =>
+    JSON.stringify({ method: 'equal', attribute: attr, values: [].concat(valor) }),
+  gte: (attr, valor) =>
+    JSON.stringify({ method: 'greaterThanEqual', attribute: attr, values: [valor] }),
+  lte: (attr, valor) =>
+    JSON.stringify({ method: 'lessThanEqual', attribute: attr, values: [valor] }),
+  orderDesc: (attr) => JSON.stringify({ method: 'orderDesc', attribute: attr }),
+  orderAsc: (attr) => JSON.stringify({ method: 'orderAsc', attribute: attr }),
+  limit: (n) => JSON.stringify({ method: 'limit', values: [n] }),
+  cursorAfter: (id) => JSON.stringify({ method: 'cursorAfter', values: [id] }),
+};
 
 // Lee una fila con la API key (ignora permisos). Devuelve null si no existe.
 async function obtenerFila(tabla, id) {
@@ -41,7 +67,30 @@ async function obtenerFila(tabla, id) {
   }
 }
 
-async function crearFila(tabla, data, permissions) {
+// Lista filas paginando de 100 en 100 (Appwrite devuelve solo 25 por defecto).
+async function listarFilas(tabla, consultas = [], max = 5000) {
+  const filas = [];
+  let cursor = null;
+
+  while (filas.length < max) {
+    const queries = [...consultas, q.limit(100)];
+    if (cursor) queries.push(q.cursorAfter(cursor));
+
+    const r = await axios.get(urlFilas(tabla), {
+      headers: headersAdmin(),
+      params: { queries },
+      timeout: 20000,
+    });
+    const pagina = r.data.rows || [];
+    filas.push(...pagina);
+    if (pagina.length < 100) break;
+    cursor = pagina[pagina.length - 1].$id;
+  }
+
+  return filas.slice(0, max);
+}
+
+async function crearFila(tabla, data, permissions = []) {
   const r = await axios.post(
     urlFilas(tabla),
     { rowId: 'unique()', data, permissions },
@@ -59,6 +108,13 @@ async function actualizarFila(tabla, id, data) {
   return r.data;
 }
 
+async function eliminarFila(tabla, id) {
+  await axios.delete(`${urlFilas(tabla)}/${id}`, {
+    headers: headersAdmin(),
+    timeout: 15000,
+  });
+}
+
 // Identifica al usuario a partir del JWT que genera la app con
 // account.createJWT(). Appwrite es quien lo valida.
 async function usuarioDesdeJwt(jwt) {
@@ -66,7 +122,7 @@ async function usuarioDesdeJwt(jwt) {
     headers: { ...headersPublicos, 'X-Appwrite-JWT': jwt },
     timeout: 10000,
   });
-  return { id: r.data.$id, nombre: r.data.name || '' };
+  return { id: r.data.$id, nombre: r.data.name || '', email: r.data.email || '' };
 }
 
 module.exports = {
@@ -77,8 +133,12 @@ module.exports = {
   API_KEY,
   ID_VALIDO,
   headersPublicos,
+  headersAdmin,
+  q,
   obtenerFila,
+  listarFilas,
   crearFila,
   actualizarFila,
+  eliminarFila,
   usuarioDesdeJwt,
 };

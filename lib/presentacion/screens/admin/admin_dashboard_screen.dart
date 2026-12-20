@@ -5,6 +5,7 @@ import '../../../config/theme.dart';
 import '../../../provides/auth_provider.dart';
 import '../../../infrastructure/services/appwrite_service.dart';
 import '../../../infrastructure/services/appwrite_pedidos_service.dart';
+import '../../../erp/screens/erp_hub_screen.dart';
 import 'admin_products_screen.dart';
 import 'admin_pedidos_screen.dart';
 import 'admin_estadisticas_screen.dart';
@@ -258,6 +259,19 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
           children: [
             _buildAdminCard(
               context,
+              icon: Icons.storefront_rounded,
+              title: 'Mi negocio (ERP)',
+              subtitle: 'Vender, inventario, caja, reportes y equipo',
+              color: AppTheme.primaryRed,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ErpHubScreen()),
+                );
+              },
+            ),
+            _buildAdminCard(
+              context,
               icon: Icons.inventory_2_outlined,
               title: 'Gestión de Productos',
               subtitle: 'Agregar, editar y eliminar productos',
@@ -343,6 +357,20 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   Widget _buildListLayout(BuildContext context) {
     return Column(
       children: [
+        _buildAdminCard(
+          context,
+          icon: Icons.storefront_rounded,
+          title: 'Mi negocio (ERP)',
+          subtitle: 'Vender, inventario, caja, reportes y equipo',
+          color: AppTheme.primaryRed,
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ErpHubScreen()),
+            );
+          },
+        ),
+        const SizedBox(height: 12),
         _buildAdminCard(
           context,
           icon: Icons.inventory_2_outlined,

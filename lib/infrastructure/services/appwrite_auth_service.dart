@@ -279,6 +279,25 @@ class AppwriteAuthService {
     return usuario.copyWith(negocioId: negocio.id, negocio: negocio);
   }
 
+  /// Un empleado entra a la tienda cuyo código de invitación canjeó.
+  /// (El permiso real lo valida el servidor en cada operación.)
+  static Future<Usuario> unirseComoEmpleado({
+    required Usuario usuario,
+    required String negocioId,
+  }) async {
+    final negocio = await AppwriteNegociosService.obtenerPorId(negocioId);
+    if (negocio == null) {
+      throw Exception('No encontramos la tienda de tu invitación.');
+    }
+
+    await _guardarNegocioDelUsuario(usuario.id, negocio.id, rol: 'empleado');
+    return usuario.copyWith(
+      rol: 'empleado',
+      negocioId: negocio.id,
+      negocio: negocio,
+    );
+  }
+
   // ---------------------------------------------------------------------
   // Internos
   // ---------------------------------------------------------------------

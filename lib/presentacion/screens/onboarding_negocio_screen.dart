@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/theme.dart';
+import '../../erp/erp_api.dart';
 import '../../provides/auth_provider.dart';
 import 'destino_inicial.dart';
 import 'login_screen.dart';
@@ -26,6 +27,7 @@ class _OnboardingNegocioScreenState
     extends ConsumerState<OnboardingNegocioScreen> {
   final _nombreNegocioController = TextEditingController();
   final _codigoController = TextEditingController();
+  final _invitacionController = TextEditingController();
   bool _importarDatosPrevios = true;
   bool _cargando = false;
 
@@ -33,6 +35,7 @@ class _OnboardingNegocioScreenState
   void dispose() {
     _nombreNegocioController.dispose();
     _codigoController.dispose();
+    _invitacionController.dispose();
     super.dispose();
   }
 
@@ -90,6 +93,28 @@ class _OnboardingNegocioScreenState
     setState(() => _cargando = true);
     try {
       await ref.read(authProvider.notifier).unirseANegocio(codigo);
+      _irAlInicio();
+    } catch (e) {
+      _mostrarError(e);
+    } finally {
+      if (mounted) setState(() => _cargando = false);
+    }
+  }
+
+  Future<void> _entrarComoEmpleado() async {
+    final codigo = _invitacionController.text.trim();
+    if (codigo.isEmpty) {
+      _mostrarError('Escribe el código de invitación.');
+      return;
+    }
+
+    setState(() => _cargando = true);
+    try {
+      // El servidor valida el código (de un solo uso) y nos dice la tienda.
+      final invitacion = await ErpApi.canjearInvitacion(codigo);
+      await ref
+          .read(authProvider.notifier)
+          .unirseComoEmpleado(invitacion.negocioId);
       _irAlInicio();
     } catch (e) {
       _mostrarError(e);
@@ -302,6 +327,31 @@ class _OnboardingNegocioScreenState
                       ],
                     ],
                   ),
+                  if (!widget.esCambio && puedeCrear) ...[
+                    const SizedBox(height: 16),
+                    _tarjeta(
+                      icono: Icons.badge_outlined,
+                      titulo: 'Soy empleado',
+                      descripcion:
+                          'Trabajas en una tienda. Escribe el código de invitación que te dio el dueño.',
+                      hijos: [
+                        TextField(
+                          controller: _invitacionController,
+                          textCapitalization: TextCapitalization.characters,
+                          onSubmitted: (_) => _entrarComoEmpleado(),
+                          decoration: const InputDecoration(
+                            labelText: 'Código de invitación',
+                            prefixIcon: Icon(Icons.key_rounded, size: 22),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _botonPrincipal(
+                          'Unirme al equipo',
+                          _entrarComoEmpleado,
+                        ),
+                      ],
+                    ),
+                  ],
                   if (!widget.esCambio) ...[
                     const SizedBox(height: 16),
                     TextButton(

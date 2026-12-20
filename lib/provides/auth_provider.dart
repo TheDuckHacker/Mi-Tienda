@@ -100,6 +100,19 @@ class Auth extends _$Auth {
     return usuario;
   }
 
+  /// Entra como empleado a la tienda de una invitación ya canjeada.
+  Future<Usuario> unirseComoEmpleado(String negocioId) async {
+    final actual = state;
+    if (actual == null) throw Exception('Inicia sesión primero.');
+
+    final usuario = await AppwriteAuthService.unirseComoEmpleado(
+      usuario: actual,
+      negocioId: negocioId,
+    );
+    _publicar(usuario);
+    return usuario;
+  }
+
   Future<void> cerrarSesion() async {
     try {
       await AppwriteAuthService.cerrarSesion();

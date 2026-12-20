@@ -84,6 +84,9 @@ async function cargarProductosDesdeAppwrite(negocioId) {
 // Pedidos: crear / cancelar / confirmar pago (requieren sesión de Appwrite)
 app.use('/api/pedidos', require('./pedidos'));
 
+// ERP: ventas, inventario, compras, caja, clientes, reportes y equipo
+app.use('/api/erp', require('./erp'));
+
 // Ruta raíz
 app.get('/', (req, res) => {
   res.json({
@@ -94,6 +97,7 @@ app.get('/', (req, res) => {
       health: '/health',
       chatbot: 'POST /api/chatbot',
       pedidos: 'POST /api/pedidos',
+      erp: '/api/erp/*',
       precio: 'POST /api/precio'
     },
     mensaje: 'Servidor funcionando correctamente'

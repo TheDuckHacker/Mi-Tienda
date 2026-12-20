@@ -110,6 +110,8 @@ class ClienteProfileScreen extends ConsumerWidget {
                           child: Text(
                             usuario?.rol == 'admin'
                                 ? 'Administrador'
+                                : usuario?.rol == 'empleado'
+                                ? 'Empleado'
                                 : usuario?.rol == 'cliente'
                                 ? 'Cliente'
                                 : 'Invitado',
