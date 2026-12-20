@@ -1,7 +1,7 @@
 const express = require('express');
 const { ID_VALIDO, listarFilas, crearFila, actualizarFila, obtenerFila, q } = require('../appwrite');
 const { ErrorApi, r2, ahoraISO, texto, limpiar, ruta, conBloqueo, auditar, rangoFechas } = require('./util');
-const { productoDelNegocio, moverStock, cajaAbierta, siguienteNumeroVenta } = require('./stock');
+const { productoDelNegocio, moverStock, cajaAbierta, siguienteNumeroVenta, costoDe } = require('./stock');
 const { exigir, puede } = require('./acceso');
 
 const router = express.Router();
@@ -30,7 +30,7 @@ async function registrarVenta(ctx, d) {
   let costoTotal = 0;
 
   for (const { producto, cantidad, precio } of productos) {
-    const costo = Number(producto.costo) || 0;
+    const costo = await costoDe(producto.$id);
     const sub = r2(precio * cantidad);
     subtotal += sub;
     costoTotal += costo * cantidad;

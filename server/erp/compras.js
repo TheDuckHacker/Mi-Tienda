@@ -1,7 +1,7 @@
 const express = require('express');
 const { ID_VALIDO, listarFilas, crearFila, actualizarFila, obtenerFila, q } = require('../appwrite');
 const { ErrorApi, r2, ahoraISO, texto, limpiar, ruta, conBloqueo, auditar, rangoFechas } = require('./util');
-const { productoDelNegocio, moverStock, cajaAbierta } = require('./stock');
+const { productoDelNegocio, moverStock, cajaAbierta, costoDe, fijarCosto } = require('./stock');
 const { exigir } = require('./acceso');
 
 const router = express.Router();
@@ -91,10 +91,11 @@ router.post(
 
       for (const { producto, l } of productos) {
         const stockActual = Math.max(Number(producto.stock) || 0, 0);
-        const costoActual = Number(producto.costo) || 0;
+        const costoActual = await costoDe(producto.$id);
         // Costo promedio ponderado entre lo que había y lo que entra.
         const nuevoCosto = stockActual > 0 ? r2((stockActual * costoActual + l.cantidad * l.costo) / (stockActual + l.cantidad)) : l.costo;
-        await moverStock(ctx, producto, l.cantidad, 'compra', fila.$id, undefined, { costo: nuevoCosto });
+        await moverStock(ctx, producto, l.cantidad, 'compra', fila.$id);
+        await fijarCosto(ctx.negocioId, producto.$id, nuevoCosto);
       }
 
       if (proveedor && saldo > 0) {

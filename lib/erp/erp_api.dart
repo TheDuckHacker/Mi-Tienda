@@ -190,6 +190,19 @@ class ErpApi {
     return (r['stock'] as num).toInt();
   }
 
+  /// Costo de cada producto ({productoId: costo}). Es privado: solo lo ven
+  /// los roles con acceso a inventario, nunca los clientes ni los cajeros.
+  static Future<Map<String, double>> costos() async {
+    final r = await _llamar('GET', '/inventario/costos');
+    return {
+      for (final e in (r['costos'] as Map? ?? const {}).entries)
+        e.key.toString(): (e.value as num).toDouble(),
+    };
+  }
+
+  static Future<void> fijarCosto(String productoId, double costo) =>
+      _llamar('PUT', '/inventario/costo', cuerpo: {'productoId': productoId, 'costo': costo});
+
   static Future<List<MovimientoStock>> movimientos({String? productoId}) async {
     final r = await _llamar(
       'GET',

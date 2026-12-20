@@ -1,7 +1,7 @@
 const express = require('express');
 const { ID_VALIDO, listarFilas, obtenerFila, q } = require('../appwrite');
 const { ErrorApi, texto, ruta, conBloqueo, auditar } = require('./util');
-const { productoDelNegocio, moverStock } = require('./stock');
+const { productoDelNegocio, moverStock, costosDelNegocio, fijarCosto } = require('./stock');
 const { exigir } = require('./acceso');
 
 const router = express.Router();
@@ -33,6 +33,32 @@ router.post(
       await auditar(ctx, 'ajuste_stock', `${resultado.nombre}: ${resultado.anterior} → ${resultado.nuevoStock}${nota ? ` (${nota})` : ''}`);
     }
     res.json({ stock: resultado.nuevoStock });
+  })
+);
+
+// GET /api/erp/inventario/costos — costo de cada producto ({ productoId: costo }).
+// Solo roles con acceso a inventario: el cajero y los clientes nunca lo ven.
+router.get(
+  '/costos',
+  ruta(async (req, res) => {
+    res.json({ costos: await costosDelNegocio(req.ctx.negocioId) });
+  })
+);
+
+// PUT /api/erp/inventario/costo — fija el costo de un producto { productoId, costo }.
+router.put(
+  '/costo',
+  ruta(async (req, res) => {
+    const ctx = req.ctx;
+    const b = req.body || {};
+    const costo = Number(b.costo);
+    if (!ID_VALIDO.test(b.productoId || '') || !Number.isFinite(costo) || costo < 0 || costo > 100000000) {
+      throw new ErrorApi(400, 'Producto o costo inválidos.');
+    }
+    const producto = await productoDelNegocio(ctx.negocioId, b.productoId);
+    await fijarCosto(ctx.negocioId, producto.$id, Math.round(costo * 100) / 100);
+    await auditar(ctx, 'costo', `${producto.nombre}: costo ${costo}`);
+    res.json({ ok: true });
   })
 );
 

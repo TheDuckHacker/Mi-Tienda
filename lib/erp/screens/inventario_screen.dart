@@ -21,6 +21,29 @@ class _InventarioScreenState extends ConsumerState<InventarioScreen> {
   final _buscarCtrl = TextEditingController();
   String _filtro = 'Todos';
 
+  // Los costos son privados y llegan aparte del producto. null = aún no cargan.
+  Map<String, double>? _costos;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarCostos();
+  }
+
+  Future<void> _cargarCostos() async {
+    try {
+      final c = await ErpApi.costos();
+      if (mounted) setState(() => _costos = c);
+    } catch (_) {
+      // Sin conexión: se muestran como "—" hasta que se pueda cargar.
+    }
+  }
+
+  String _textoCosto(String productoId) {
+    final c = _costos;
+    return c == null ? '—' : bs(c[productoId] ?? 0);
+  }
+
   @override
   void dispose() {
     _buscarCtrl.dispose();
@@ -138,7 +161,7 @@ class _InventarioScreenState extends ConsumerState<InventarioScreen> {
             IconButton(
               tooltip: 'Editar catálogo',
               icon: const Icon(Icons.edit_note_rounded),
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminProductsScreen())),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminProductsScreen())).then((_) => _cargarCostos()),
             ),
         ],
       ),
@@ -146,7 +169,10 @@ class _InventarioScreenState extends ConsumerState<InventarioScreen> {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(mensajeDeError(e))),
         data: (productos) {
-          final valorCosto = productos.fold(0.0, (s, p) => s + (p.stock > 0 ? p.stock : 0) * p.costo);
+          final costos = _costos;
+          final valorCosto = costos == null
+              ? null
+              : productos.fold(0.0, (s, p) => s + (p.stock > 0 ? p.stock : 0) * (costos[p.id] ?? 0));
           final valorPrecio = productos.fold(0.0, (s, p) => s + (p.stock > 0 ? p.stock : 0) * p.precio);
           final bajos = productos.where((p) => p.stockBajo).length;
           final agotados = productos.where((p) => p.stock <= 0).length;
@@ -166,7 +192,7 @@ class _InventarioScreenState extends ConsumerState<InventarioScreen> {
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                 child: Row(
                   children: [
-                    Expanded(child: DatoResumen(titulo: 'Valor al costo', valor: bs(valorCosto), icono: Icons.inventory_2_outlined)),
+                    Expanded(child: DatoResumen(titulo: 'Valor al costo', valor: valorCosto == null ? '—' : bs(valorCosto), icono: Icons.inventory_2_outlined)),
                     const SizedBox(width: 8),
                     Expanded(child: DatoResumen(titulo: 'Valor de venta', valor: bs(valorPrecio), icono: Icons.sell_outlined)),
                   ],
@@ -212,7 +238,7 @@ class _InventarioScreenState extends ConsumerState<InventarioScreen> {
                             onLongPress: () => _movimientos(p),
                             title: Text(p.nombre, style: const TextStyle(fontWeight: FontWeight.w600)),
                             subtitle: Text(
-                              'Costo ${bs(p.costo)} · Precio ${bs(p.precio)}'
+                              'Costo ${_textoCosto(p.id)} · Precio ${bs(p.precio)}'
                               '${p.stockMinimo > 0 ? ' · Mín ${p.stockMinimo}' : ''}',
                               style: const TextStyle(fontSize: 12),
                             ),

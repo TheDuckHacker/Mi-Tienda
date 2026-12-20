@@ -55,4 +55,32 @@ async function siguienteNumeroVenta(negocio) {
   return numero;
 }
 
-module.exports = { productoDelNegocio, moverStock, cajaAbierta, siguienteNumeroVenta };
+// ---------------------------------------------------------------------------
+// Costos: viven en una tabla privada (erp_costos), con el id del producto como
+// id de fila, para que ningún cliente pueda leer lo que le cuesta al negocio.
+// ---------------------------------------------------------------------------
+
+async function costoDe(productoId) {
+  const fila = await obtenerFila('costos', productoId);
+  return fila ? Number(fila.costo) || 0 : 0;
+}
+
+// Mapa productoId -> costo de todos los productos del negocio.
+async function costosDelNegocio(negocioId) {
+  const filas = await listarFilas('costos', [q.equal('negocioId', negocioId)]);
+  const mapa = {};
+  for (const f of filas) mapa[f.productoId || f.$id] = Number(f.costo) || 0;
+  return mapa;
+}
+
+async function fijarCosto(negocioId, productoId, costo) {
+  const existente = await obtenerFila('costos', productoId);
+  if (existente) {
+    if (existente.negocioId !== negocioId) throw new ErrorApi(400, 'Producto inválido.');
+    await actualizarFila('costos', productoId, { costo });
+  } else {
+    await crearFila('costos', { negocioId, productoId, costo }, [], productoId);
+  }
+}
+
+module.exports = { productoDelNegocio, moverStock, cajaAbierta, siguienteNumeroVenta, costoDe, costosDelNegocio, fijarCosto };

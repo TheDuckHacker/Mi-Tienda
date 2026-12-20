@@ -65,7 +65,7 @@ class AppwriteProductosService {
       productoJson.remove('id');
       productoJson['negocioId'] = NegocioContexto.idRequerido;
 
-      await AppwriteService.tablesDB.createRow(
+      final fila = await AppwriteService.tablesDB.createRow(
         databaseId: AppwriteConfig.databaseId,
         tableId: AppwriteConfig.productosCollectionId,
         rowId: ID.unique(),
@@ -73,7 +73,8 @@ class AppwriteProductosService {
         permissions: _permisosDeProducto(),
       );
 
-      return productoConImagen;
+      // El id que vale es el de la fila, no el provisional del formulario.
+      return productoConImagen.copyWith(id: fila.$id);
     } on AppwriteException catch (e) {
       throw Exception('Error agregando producto: ${e.message}');
     } catch (e) {

@@ -6,6 +6,7 @@ import '../../../config/theme.dart';
 import '../../../provides/productos_provider.dart';
 import '../../../provides/auth_provider.dart';
 import '../../../config/models/producto.dart';
+import '../../../erp/erp_api.dart';
 import '../login_screen.dart';
 
 class AdminProductsScreen extends ConsumerStatefulWidget {
@@ -32,6 +33,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
   Uint8List? _imagenBytes;
   final ImagePicker _picker = ImagePicker();
   Producto? _productoEditando;
+  double? _costoOriginal; // costo privado que tenía el producto al abrirlo
   String? _categoriaSeleccionada;
   final Set<String> _categoriasExistentes = {};
 
@@ -97,6 +99,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
     _precioController.clear();
     _stockController.clear();
     _costoController.clear();
+    _costoOriginal = null;
     _stockMinimoController.clear();
     _codigoBarrasController.clear();
     _unidadController.clear();
@@ -115,7 +118,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
       _descripcionController.text = producto.descripcion;
       _precioController.text = producto.precio.toString();
       _stockController.text = producto.stock.toString();
-      _costoController.text = producto.costo == 0 ? '' : producto.costo.toString();
+      _costoOriginal = null;
       _stockMinimoController.text = producto.stockMinimo == 0 ? '' : producto.stockMinimo.toString();
       _codigoBarrasController.text = producto.codigoBarras;
       _unidadController.text = producto.unidad;
@@ -124,6 +127,23 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
       _imagenController.text = producto.imagen;
     });
     _mostrarFormulario();
+    _cargarCosto(producto.id);
+  }
+
+  // El costo es privado: no viaja en el producto, se pide aparte al servidor.
+  Future<void> _cargarCosto(String productoId) async {
+    try {
+      final costos = await ErpApi.costos();
+      final costo = costos[productoId];
+      if (!mounted || costo == null || _productoEditando?.id != productoId) return;
+      _costoOriginal = costo;
+      // No pisar lo que el usuario ya haya escrito mientras tanto.
+      if (_costoController.text.isEmpty) {
+        _costoController.text = costo == 0 ? '' : costo.toString();
+      }
+    } catch (_) {
+      // Sin conexión con el servidor: el campo queda vacío y no se modifica.
+    }
   }
 
   void _mostrarFormulario() {
@@ -563,7 +583,6 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
       descripcion: _descripcionController.text.trim(),
       precio: double.parse(_precioController.text),
       stock: int.parse(_stockController.text),
-      costo: double.tryParse(_costoController.text.trim()) ?? 0,
       stockMinimo: int.tryParse(_stockMinimoController.text.trim()) ?? 0,
       codigoBarras: _codigoBarrasController.text.trim(),
       unidad: _unidadController.text.trim(),
@@ -586,16 +605,32 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
       }
 
       final productosNotifier = ref.read(productosProvider.notifier);
+      final Producto guardado;
       if (!esEdicion) {
-        await productosNotifier.agregarProducto(
+        guardado = await productosNotifier.agregarProducto(
           producto,
           imagenBytes: _imagenBytes,
         );
       } else {
-        await productosNotifier.actualizarProducto(
+        guardado = await productosNotifier.actualizarProducto(
           producto,
           imagenBytes: _imagenBytes,
         );
+      }
+
+      // El costo se guarda aparte, en el servidor, para que los clientes no
+      // puedan leerlo. Si falla, el producto ya quedó guardado.
+      String? avisoCosto;
+      final costoNuevo = double.tryParse(
+        _costoController.text.trim().replaceAll(',', '.'),
+      );
+      if (costoNuevo != null && costoNuevo != _costoOriginal) {
+        try {
+          await ErpApi.fijarCosto(guardado.id, costoNuevo);
+        } catch (e) {
+          avisoCosto =
+              'No se pudo guardar el costo (${e.toString().replaceAll('Exception: ', '')}). Edítalo de nuevo cuando haya conexión.';
+        }
       }
 
       if (mounted) {
@@ -610,9 +645,8 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    esEdicion
-                        ? 'Producto actualizado correctamente'
-                        : 'Producto agregado correctamente',
+                    '${esEdicion ? 'Producto actualizado correctamente' : 'Producto agregado correctamente'}'
+                    '${avisoCosto == null ? '' : '\n$avisoCosto'}',
                   ),
                 ),
               ],

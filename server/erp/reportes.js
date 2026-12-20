@@ -3,6 +3,7 @@ const { listarFilas, q } = require('../appwrite');
 const { r2, ruta, rangoFechas } = require('./util');
 const { exigir } = require('./acceso');
 const { aVenta } = require('./ventas');
+const { costosDelNegocio } = require('./stock');
 
 const router = express.Router();
 router.use(exigir('reportes'));
@@ -16,13 +17,14 @@ router.get(
     const { desde, hasta } = rangoFechas(req.query, 30);
     const enRango = [q.equal('negocioId', negocioId), q.gte('fecha', desde), q.lte('fecha', hasta)];
 
-    const [ventasTodas, gastos, compras, productos, clientes, proveedores] = await Promise.all([
+    const [ventasTodas, gastos, compras, productos, clientes, proveedores, costos] = await Promise.all([
       listarFilas('ventas', enRango),
       listarFilas('gastos', enRango),
       listarFilas('compras', enRango),
       listarFilas('productos', [q.equal('negocioId', negocioId)]),
       listarFilas('clientes', [q.equal('negocioId', negocioId)]),
       listarFilas('proveedores', [q.equal('negocioId', negocioId)]),
+      costosDelNegocio(negocioId),
     ]);
 
     const ventas = ventasTodas.filter((v) => v.estado === 'completada').map(aVenta);
@@ -91,7 +93,7 @@ router.get(
       topProductos: Object.values(porProducto).sort((a, b) => b.total - a.total).slice(0, 10),
       inventario: {
         productos: productos.length,
-        valorAlCosto: r2(productos.reduce((s, p) => s + Math.max(Number(p.stock) || 0, 0) * (Number(p.costo) || 0), 0)),
+        valorAlCosto: r2(productos.reduce((s, p) => s + Math.max(Number(p.stock) || 0, 0) * (costos[p.$id] || 0), 0)),
         valorAlPrecio: r2(productos.reduce((s, p) => s + Math.max(Number(p.stock) || 0, 0) * (Number(p.precio) || 0), 0)),
         stockBajo,
       },

@@ -13,16 +13,20 @@
  * La API key necesita permisos de escritura sobre bases de datos / tablas,
  * columnas e índices (además de filas, que ya usa el servidor).
  *
+ * --borrar-costo-publico  elimina la columna antigua "costo" de productos una vez
+ *                     migrados los costos a la tabla privada erp_costos.
+ *
  * --bloquear-pedidos  quita los permisos a nivel de tabla de "pedidos" y deja
  *                     la seguridad por fila activada. Es lo que aísla los
  *                     pedidos entre tiendas. Hazlo cuando ya uses el servidor
  *                     para crear pedidos.
  */
 const axios = require('axios');
-const { ENDPOINT, PROJECT_ID, DATABASE_ID, TABLAS, API_KEY, headersAdmin } = require('../appwrite');
+const { ENDPOINT, PROJECT_ID, DATABASE_ID, TABLAS, API_KEY, headersAdmin, listarFilas, obtenerFila, crearFila, actualizarFila } = require('../appwrite');
 
 const SOLO_VER = process.argv.includes('--ver');
 const BLOQUEAR_PEDIDOS = process.argv.includes('--bloquear-pedidos');
+const BORRAR_COSTO_PUBLICO = process.argv.includes('--borrar-costo-publico');
 
 // Tipos de columna
 const s = (key, size = 100, required = false) => ({ tipo: 'string', key, size, required });
@@ -41,7 +45,7 @@ const ESQUEMA = [
   },
   {
     id: TABLAS.productos, nombre: 'productos',
-    columnas: [NEGOCIO_ID, f('costo'), i('stockMinimo'), s('codigoBarras', 64)],
+    columnas: [NEGOCIO_ID, i('stockMinimo'), s('codigoBarras', 64)],
     indices: [{ cols: ['negocioId'] }, { cols: ['codigoBarras'] }],
   },
   { id: TABLAS.pedidos, nombre: 'pedidos', columnas: [NEGOCIO_ID], indices: [{ cols: ['negocioId'] }] },
@@ -111,6 +115,11 @@ const ESQUEMA = [
       s('codigoInvitacion', 16), b('activo', true), s('fechaCreacion', 40),
     ],
     indices: [{ cols: ['negocioId'] }, { cols: ['usuarioId'] }, { cols: ['codigoInvitacion'] }],
+  },
+  {
+    id: TABLAS.costos, nombre: 'ERP costos (privado)', nueva: true,
+    columnas: [s('negocioId', 36, true), s('productoId', 36, true), f('costo')],
+    indices: [{ cols: ['negocioId'] }],
   },
   {
     id: TABLAS.auditoria, nombre: 'ERP auditoría', nueva: true,
@@ -214,6 +223,39 @@ async function prepararTabla(t) {
   return true;
 }
 
+// Antes el costo se guardaba en la fila pública del producto, que cualquier
+// cliente puede leer. Lo copia a la tabla privada y lo borra de la pública.
+async function migrarCostos() {
+  const columnas = (await columnasActuales(TABLAS.productos)).map((c) => c.key);
+  if (!columnas.includes('costo')) return log('  = productos ya no tiene columna pública de costo');
+
+  const productos = await listarFilas('productos', [], 100000);
+  const pendientes = productos.filter((p) => Number(p.costo) > 0);
+  log(`  ${pendientes.length} producto(s) con costo en la fila pública`);
+  if (SOLO_VER) return;
+
+  let movidos = 0;
+  for (const p of pendientes) {
+    if (!p.negocioId) {
+      log(`  ✖ ${p.nombre} no tiene negocioId; su costo no se migró`);
+      continue;
+    }
+    // Si el servidor ya guardó un costo nuevo en la tabla privada, ese manda.
+    const privado = await obtenerFila('costos', p.$id);
+    if (!privado) await crearFila('costos', { negocioId: p.negocioId, productoId: p.$id, costo: Number(p.costo) }, [], p.$id);
+    await actualizarFila('productos', p.$id, { costo: 0 });
+    movidos++;
+  }
+  log(`  ✔ ${movidos} costo(s) pasados a la tabla privada y borrados de la pública`);
+
+  if (BORRAR_COSTO_PUBLICO && movidos === pendientes.length) {
+    log('  - eliminando la columna "costo" de productos');
+    await llamar('delete', `${base}/${TABLAS.productos}/columns/costo`);
+  } else if (!BORRAR_COSTO_PUBLICO) {
+    log('  Tip: con --borrar-costo-publico se elimina también la columna vacía.');
+  }
+}
+
 async function bloquearPedidos() {
   const t = await existeTabla(TABLAS.pedidos);
   if (!t) return log('  ✖ No se encontró la tabla de pedidos.');
@@ -240,6 +282,8 @@ async function bloquearPedidos() {
       log(`• ${t.nombre}`);
       todoBien = (await prepararTabla(t)) && todoBien;
     }
+    log('• migración de costos a tabla privada');
+    await migrarCostos();
     if (BLOQUEAR_PEDIDOS) {
       log('• bloqueo de pedidos');
       await bloquearPedidos();

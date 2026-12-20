@@ -15,26 +15,30 @@ void main() {
       'unidad': 'kg',
     };
 
-    test('productos antiguos sin costo ni stock mínimo se leen con 0', () {
+    test('productos antiguos sin stock mínimo se leen con 0', () {
       final p = Producto.fromJson(base);
-      expect(p.costo, 0);
       expect(p.stockMinimo, 0);
       expect(p.codigoBarras, '');
       expect(p.stockBajo, isFalse);
     });
 
-    test('guarda y recupera costo, stock mínimo y código de barras', () {
+    test('guarda y recupera stock mínimo y código de barras', () {
       final p = Producto.fromJson({
         ...base,
-        'costo': 6.5,
         'stockMinimo': 5,
         'codigoBarras': '7771234',
       });
-      expect(p.costo, 6.5);
       expect(p.stockBajo, isTrue); // stock 5 <= mínimo 5
       final otra = Producto.fromJson(p.toJson());
-      expect(otra.costo, 6.5);
+      expect(otra.stockMinimo, 5);
       expect(otra.codigoBarras, '7771234');
+    });
+
+    test('el costo nunca viaja en el producto público', () {
+      // Aunque una fila antigua todavía lo traiga, se ignora al leerla y
+      // no se vuelve a escribir.
+      final p = Producto.fromJson({...base, 'costo': 6.5});
+      expect(p.toJson().containsKey('costo'), isFalse);
     });
   });
 

@@ -21,28 +21,30 @@ class Productos extends _$Productos {
     }
   }
 
-  Future<void> agregarProducto(Producto producto, {Uint8List? imagenBytes}) async {
+  Future<Producto> agregarProducto(Producto producto, {Uint8List? imagenBytes}) async {
     try {
-      await AppwriteProductosService.agregarProducto(
+      final guardado = await AppwriteProductosService.agregarProducto(
         producto,
         imagenBytes: imagenBytes,
       );
       ref.invalidateSelf();
+      return guardado;
     } catch (e) {
       throw Exception('Error al agregar producto: $e');
     }
   }
 
-  Future<void> actualizarProducto(
+  Future<Producto> actualizarProducto(
     Producto producto, {
     Uint8List? imagenBytes,
   }) async {
     try {
-      await AppwriteProductosService.actualizarProducto(
+      final guardado = await AppwriteProductosService.actualizarProducto(
         producto,
         imagenBytes: imagenBytes,
       );
       ref.invalidateSelf();
+      return guardado;
     } catch (e) {
       throw Exception('Error al actualizar producto: $e');
     }

@@ -142,12 +142,17 @@ class _NuevaCompraScreenState extends ConsumerState<NuevaCompraScreen> {
   Tercero? _proveedor;
   String _metodo = 'efectivo';
   bool _guardando = false;
+  Map<String, double> _costos = {};
 
   @override
   void initState() {
     super.initState();
     ErpApi.terceros('proveedores').then((l) {
       if (mounted) setState(() => _proveedores = l);
+    }).catchError((_) {});
+    // Costo actual de cada producto (privado), para sugerirlo al comprar.
+    ErpApi.costos().then((c) {
+      if (mounted) setState(() => _costos = c);
     }).catchError((_) {});
   }
 
@@ -166,7 +171,7 @@ class _NuevaCompraScreenState extends ConsumerState<NuevaCompraScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => _SelectorProducto(productos: productos),
+      builder: (ctx) => _SelectorProducto(productos: productos, costos: _costos),
     );
     if (elegido == null || !mounted) return;
     if (_lineas.any((l) => l.producto.id == elegido.id)) {
@@ -175,7 +180,7 @@ class _NuevaCompraScreenState extends ConsumerState<NuevaCompraScreen> {
     }
 
     final cantCtrl = TextEditingController(text: '1');
-    final costoCtrl = TextEditingController(text: elegido.costo > 0 ? elegido.costo.toString() : '');
+    final costoCtrl = TextEditingController(text: (_costos[elegido.id] ?? 0) > 0 ? _costos[elegido.id].toString() : '');
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -332,7 +337,8 @@ class _NuevaCompraScreenState extends ConsumerState<NuevaCompraScreen> {
 
 class _SelectorProducto extends StatefulWidget {
   final List<Producto> productos;
-  const _SelectorProducto({required this.productos});
+  final Map<String, double> costos;
+  const _SelectorProducto({required this.productos, required this.costos});
 
   @override
   State<_SelectorProducto> createState() => _SelectorProductoState();
@@ -365,7 +371,7 @@ class _SelectorProductoState extends State<_SelectorProducto> {
                 itemCount: lista.length,
                 itemBuilder: (context, i) => ListTile(
                   title: Text(lista[i].nombre),
-                  subtitle: Text('Stock ${lista[i].stock} · Costo ${bs(lista[i].costo)}'),
+                  subtitle: Text('Stock ${lista[i].stock} · Costo ${bs(widget.costos[lista[i].id] ?? 0)}'),
                   onTap: () => Navigator.pop(context, lista[i]),
                 ),
               ),

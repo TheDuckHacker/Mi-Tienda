@@ -21,6 +21,9 @@ const TABLAS = {
   pagos: 'erp_pagos',
   empleados: 'erp_empleados',
   auditoria: 'erp_auditoria',
+  // Costo de cada producto (id de fila = id del producto). Privado: los
+  // clientes pueden leer 'productos', así que el costo no puede vivir ahí.
+  costos: 'erp_costos',
 };
 
 // API key de Appwrite con permisos de lectura/escritura sobre filas.
@@ -90,10 +93,10 @@ async function listarFilas(tabla, consultas = [], max = 5000) {
   return filas.slice(0, max);
 }
 
-async function crearFila(tabla, data, permissions = []) {
+async function crearFila(tabla, data, permissions = [], rowId = 'unique()') {
   const r = await axios.post(
     urlFilas(tabla),
-    { rowId: 'unique()', data, permissions },
+    { rowId, data, permissions },
     { headers: headersAdmin(), timeout: 15000 }
   );
   return r.data;
