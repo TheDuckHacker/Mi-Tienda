@@ -74,7 +74,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     final codigo = texto.trim();
     if (codigo.isEmpty) return;
     // Un lector de códigos de barras escribe el código y pulsa Enter.
-    final porCodigo = productos.where((p) => p.codigoBarras.isNotEmpty && p.codigoBarras == codigo);
+    final porCodigo = productos.where(
+      (p) => p.codigoBarras.isNotEmpty && p.codigoBarras == codigo,
+    );
     if (porCodigo.isNotEmpty) {
       _agregar(porCodigo.first);
       _buscarCtrl.clear();
@@ -89,12 +91,13 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     ];
     if (lineas.isEmpty) return;
 
-    final resultado = await showModalBottomSheet<({ResultadoEnvio envio, double vuelto})>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _CobroSheet(lineas: lineas),
-    );
+    final resultado =
+        await showModalBottomSheet<({ResultadoEnvio envio, double vuelto})>(
+          context: context,
+          isScrollControlled: true,
+          showDragHandle: true,
+          builder: (_) => _CobroSheet(lineas: lineas),
+        );
     if (resultado == null || !mounted) return;
 
     setState(() => _carrito.clear());
@@ -111,7 +114,12 @@ class _PosScreenState extends ConsumerState<PosScreen> {
           content: const Text(
             'No hay conexión con el servidor. La venta quedó guardada en este teléfono y se enviará sola cuando vuelva la señal.',
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Entendido'))],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Entendido'),
+            ),
+          ],
         ),
       );
       return;
@@ -122,20 +130,36 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.check_circle_rounded, size: 44, color: AppTheme.greenSuccess),
+        icon: const Icon(
+          Icons.check_circle_rounded,
+          size: 44,
+          color: AppTheme.greenSuccess,
+        ),
         title: Text('Venta #${venta.numero}'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(bs(venta.total), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+            Text(
+              bs(venta.total),
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+            ),
             if (resultado.vuelto > 0) ...[
               const SizedBox(height: 8),
-              Text('Vuelto: ${bs(resultado.vuelto)}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              Text(
+                'Vuelto: ${bs(resultado.vuelto)}',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ],
             if (envio.advertencias.isNotEmpty) ...[
               const SizedBox(height: 12),
               for (final a in envio.advertencias)
-                Text('⚠ $a', style: const TextStyle(fontSize: 12, color: AppTheme.darkRed)),
+                Text(
+                  '⚠ $a',
+                  style: const TextStyle(fontSize: 12, color: AppTheme.darkRed),
+                ),
             ],
           ],
         ),
@@ -145,7 +169,10 @@ class _PosScreenState extends ConsumerState<PosScreen> {
             icon: const Icon(Icons.share_rounded),
             label: const Text('Compartir recibo'),
           ),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx), child: const Text('Nueva venta')),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Nueva venta'),
+          ),
         ],
       ),
     );
@@ -166,7 +193,12 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
     final texto = _buscarCtrl.text.trim().toLowerCase();
     final filtrados = productos
-        .where((p) => texto.isEmpty || p.nombre.toLowerCase().contains(texto) || p.codigoBarras == texto)
+        .where(
+          (p) =>
+              texto.isEmpty ||
+              p.nombre.toLowerCase().contains(texto) ||
+              p.codigoBarras == texto,
+        )
         .toList();
 
     var total = 0.0;
@@ -185,7 +217,10 @@ class _PosScreenState extends ConsumerState<PosScreen> {
             IconButton(
               tooltip: '$_pendientes ventas por enviar',
               onPressed: _verPendientes,
-              icon: Badge(label: Text('$_pendientes'), child: const Icon(Icons.cloud_upload_outlined)),
+              icon: Badge(
+                label: Text('$_pendientes'),
+                child: const Icon(Icons.cloud_upload_outlined),
+              ),
             ),
           if (_carrito.isNotEmpty)
             IconButton(
@@ -219,7 +254,12 @@ class _PosScreenState extends ConsumerState<PosScreen> {
             child: productosAsync.isLoading && productos.isEmpty
                 ? const Center(child: CircularProgressIndicator())
                 : filtrados.isEmpty
-                ? const Center(child: Text('No hay productos', style: TextStyle(color: AppTheme.textLight)))
+                ? const Center(
+                    child: Text(
+                      'No hay productos',
+                      style: TextStyle(color: AppTheme.textLight),
+                    ),
+                  )
                 : ListView.separated(
                     padding: const EdgeInsets.only(bottom: 90),
                     itemCount: filtrados.length,
@@ -230,10 +270,18 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                       final agotado = p.stock <= 0;
                       return ListTile(
                         onTap: () => _agregar(p),
-                        title: Text(p.nombre, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        title: Text(
+                          p.nombre,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
                         subtitle: Text(
                           '${bs(p.precio)} / ${p.unidad} · Stock: ${p.stock}${p.stockBajo ? '  ⚠ bajo' : ''}',
-                          style: TextStyle(color: agotado ? AppTheme.darkRed : AppTheme.textLight, fontSize: 12),
+                          style: TextStyle(
+                            color: agotado
+                                ? AppTheme.darkRed
+                                : AppTheme.textLight,
+                            fontSize: 12,
+                          ),
                         ),
                         trailing: enCarrito == 0
                             ? const Icon(Icons.add_circle_outline_rounded)
@@ -241,12 +289,23 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   IconButton(
-                                    icon: const Icon(Icons.remove_circle_outline_rounded),
+                                    icon: const Icon(
+                                      Icons.remove_circle_outline_rounded,
+                                    ),
                                     onPressed: () => _quitar(p),
                                   ),
-                                  Text('$enCarrito', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                                  Text(
+                                    '$enCarrito',
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
                                   IconButton(
-                                    icon: const Icon(Icons.add_circle_rounded, color: AppTheme.primaryRed),
+                                    icon: const Icon(
+                                      Icons.add_circle_rounded,
+                                      color: AppTheme.primaryRed,
+                                    ),
                                     onPressed: () => _agregar(p),
                                   ),
                                 ],
@@ -269,13 +328,27 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.primaryRed,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Cobrar ($unidades)', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                        Text(bs(total), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                        Text(
+                          'Cobrar ($unidades)',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          bs(total),
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -315,12 +388,16 @@ class _CobroSheetState extends State<_CobroSheet> {
     super.dispose();
   }
 
-  double _num(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(',', '.')) ?? 0;
+  double _num(TextEditingController c) =>
+      double.tryParse(c.text.trim().replaceAll(',', '.')) ?? 0;
 
-  double get _subtotal => widget.lineas.fold(0.0, (s, l) => s + l.producto.precio * l.cantidad);
+  double get _subtotal =>
+      widget.lineas.fold(0.0, (s, l) => s + l.producto.precio * l.cantidad);
   double get _descuento => _num(_descuentoCtrl).clamp(0, _subtotal).toDouble();
   double get _total => _subtotal - _descuento;
-  double get _vuelto => _metodo == 'efectivo' && _num(_recibidoCtrl) > _total ? _num(_recibidoCtrl) - _total : 0;
+  double get _vuelto => _metodo == 'efectivo' && _num(_recibidoCtrl) > _total
+      ? _num(_recibidoCtrl) - _total
+      : 0;
 
   Future<void> _elegirMetodo(String m) async {
     setState(() {
@@ -332,7 +409,12 @@ class _CobroSheetState extends State<_CobroSheet> {
         final lista = await ErpApi.terceros('clientes');
         if (mounted) setState(() => _clientes = lista);
       } catch (e) {
-        if (mounted) setState(() => _error = 'No se pudieron cargar los clientes: ${mensajeDeError(e)}');
+        if (mounted) {
+          setState(
+            () => _error =
+                'No se pudieron cargar los clientes: ${mensajeDeError(e)}',
+          );
+        }
       }
     }
   }
@@ -352,7 +434,8 @@ class _CobroSheetState extends State<_CobroSheet> {
       'metodoPago': _metodo,
       'descuento': _descuento,
       'items': [
-        for (final l in widget.lineas) {'productoId': l.producto.id, 'cantidad': l.cantidad},
+        for (final l in widget.lineas)
+          {'productoId': l.producto.id, 'cantidad': l.cantidad},
       ],
       'clienteId': ?_cliente?.id,
       if (_metodo == 'credito') 'montoPagado': _num(_pagadoCtrl),
@@ -374,105 +457,203 @@ class _CobroSheetState extends State<_CobroSheet> {
 
   @override
   Widget build(BuildContext context) {
+    // El total y el botón de confirmar quedan fijos; solo el detalle se desliza.
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.88,
+        ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Cobrar', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            for (final l in widget.lineas)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Cobrar',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.textDark,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    bs(_total),
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.primaryRed,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(child: Text('${l.cantidad} × ${l.producto.nombre}', overflow: TextOverflow.ellipsis)),
-                    Text(bs(l.producto.precio * l.cantidad)),
+                    for (final l in widget.lineas)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${l.cantidad} × ${l.producto.nombre}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Text(bs(l.producto.precio * l.cantidad)),
+                          ],
+                        ),
+                      ),
+                    const Divider(height: 20),
+                    TextField(
+                      controller: _descuentoCtrl,
+                      onChanged: (_) => setState(() {}),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Descuento (Bs)',
+                        prefixIcon: Icon(Icons.percent_rounded),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final e in metodosVenta.entries)
+                          ChoiceChip(
+                            label: Text(e.value),
+                            selected: _metodo == e.key,
+                            onSelected: _enviando
+                                ? null
+                                : (_) => _elegirMetodo(e.key),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    if (_metodo == 'efectivo') ...[
+                      TextField(
+                        controller: _recibidoCtrl,
+                        onChanged: (_) => setState(() {}),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Efectivo recibido (opcional)',
+                          prefixIcon: Icon(Icons.payments_outlined),
+                        ),
+                      ),
+                      if (_vuelto > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            'Vuelto: ${bs(_vuelto)}',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                    ],
+                    if (_metodo == 'credito') ...[
+                      DropdownButtonFormField<Tercero>(
+                        initialValue: _cliente,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Cliente',
+                          prefixIcon: Icon(Icons.person_outline_rounded),
+                        ),
+                        items: [
+                          for (final c in _clientes ?? const <Tercero>[])
+                            DropdownMenuItem(
+                              value: c,
+                              child: Text(
+                                c.saldo > 0
+                                    ? '${c.nombre} (debe ${bs(c.saldo)})'
+                                    : c.nombre,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (c) => setState(() => _cliente = c),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _pagadoCtrl,
+                        onChanged: (_) => setState(() {}),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Paga ahora (Bs)',
+                          prefixIcon: Icon(Icons.payments_outlined),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          'Quedará debiendo: ${bs((_total - _num(_pagadoCtrl)).clamp(0, _total))}',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text(
+                          _error!,
+                          style: const TextStyle(color: AppTheme.darkRed),
+                        ),
+                      ),
                   ],
                 ),
               ),
-            const Divider(height: 20),
-            TextField(
-              controller: _descuentoCtrl,
-              onChanged: (_) => setState(() {}),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Descuento (Bs)', prefixIcon: Icon(Icons.percent_rounded)),
             ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final e in metodosVenta.entries)
-                  ChoiceChip(
-                    label: Text(e.value),
-                    selected: _metodo == e.key,
-                    onSelected: _enviando ? null : (_) => _elegirMetodo(e.key),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (_metodo == 'efectivo') ...[
-              TextField(
-                controller: _recibidoCtrl,
-                onChanged: (_) => setState(() {}),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Efectivo recibido (opcional)', prefixIcon: Icon(Icons.payments_outlined)),
-              ),
-              if (_vuelto > 0)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text('Vuelto: ${bs(_vuelto)}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                ),
-            ],
-            if (_metodo == 'credito') ...[
-              DropdownButtonFormField<Tercero>(
-                initialValue: _cliente,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Cliente', prefixIcon: Icon(Icons.person_outline_rounded)),
-                items: [
-                  for (final c in _clientes ?? const <Tercero>[])
-                    DropdownMenuItem(
-                      value: c,
-                      child: Text(c.saldo > 0 ? '${c.nombre} (debe ${bs(c.saldo)})' : c.nombre, overflow: TextOverflow.ellipsis),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                child: SizedBox(
+                  height: 54,
+                  child: ElevatedButton(
+                    onPressed: _enviando ? null : _confirmar,
+                    style: ElevatedButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
-                ],
-                onChanged: (c) => setState(() => _cliente = c),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _pagadoCtrl,
-                onChanged: (_) => setState(() {}),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Paga ahora (Bs)', prefixIcon: Icon(Icons.payments_outlined)),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  'Quedará debiendo: ${bs((_total - _num(_pagadoCtrl)).clamp(0, _total))}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                    child: _enviando
+                        ? const SizedBox(
+                            height: 22,
+                            width: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Confirmar venta',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                  ),
                 ),
-              ),
-            ],
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(_error!, style: const TextStyle(color: AppTheme.darkRed)),
-              ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 52,
-              child: ElevatedButton(
-                onPressed: _enviando ? null : _confirmar,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryRed,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-                child: _enviando
-                    ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : Text('Confirmar · ${bs(_total)}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ),
             ),
           ],
@@ -526,10 +707,18 @@ class _PendientesDialogState extends State<_PendientesDialog> {
                 for (final v in lista)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text('${bs(v.totalEstimado)} · ${fechaHora(v.creada)}'),
+                    title: Text(
+                      '${bs(v.totalEstimado)} · ${fechaHora(v.creada)}',
+                    ),
                     subtitle: v.error == null
                         ? const Text('Esperando conexión…')
-                        : Text('Rechazada: ${v.error}', style: const TextStyle(color: AppTheme.darkRed, fontSize: 12)),
+                        : Text(
+                            'Rechazada: ${v.error}',
+                            style: const TextStyle(
+                              color: AppTheme.darkRed,
+                              fontSize: 12,
+                            ),
+                          ),
                     trailing: v.error == null
                         ? null
                         : IconButton(
@@ -537,7 +726,9 @@ class _PendientesDialogState extends State<_PendientesDialog> {
                             icon: const Icon(Icons.delete_outline_rounded),
                             onPressed: () async {
                               await VentaOutbox.descartar(v.ref);
-                              setState(() => _futuro = VentaOutbox.pendientes());
+                              setState(
+                                () => _futuro = VentaOutbox.pendientes(),
+                              );
                               widget.alCambiar();
                             },
                           ),
@@ -548,7 +739,10 @@ class _PendientesDialogState extends State<_PendientesDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cerrar')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cerrar'),
+        ),
         ElevatedButton(
           onPressed: _enviando ? null : _reintentar,
           child: Text(_enviando ? 'Enviando…' : 'Reintentar'),

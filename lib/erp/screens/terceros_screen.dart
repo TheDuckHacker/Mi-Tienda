@@ -173,8 +173,6 @@ class _TercerosScreenState extends ConsumerState<TercerosScreen> {
       appBar: AppBar(title: Text(_titulo), actions: [IconButton(onPressed: _recargar, icon: const Icon(Icons.refresh_rounded))]),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _formulario(),
-        backgroundColor: AppTheme.primaryRed,
-        foregroundColor: Colors.white,
         child: const Icon(Icons.person_add_alt_1_rounded),
       ),
       body: VistaAsincrona<List<Tercero>>(

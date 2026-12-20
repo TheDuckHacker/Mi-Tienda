@@ -93,8 +93,6 @@ class _GastosScreenState extends ConsumerState<GastosScreen> {
       appBar: AppBar(title: const Text('Gastos del mes'), actions: [IconButton(onPressed: _recargar, icon: const Icon(Icons.refresh_rounded))]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _nuevo,
-        backgroundColor: AppTheme.primaryRed,
-        foregroundColor: Colors.white,
         icon: const Icon(Icons.add_rounded),
         label: const Text('Gasto'),
       ),

@@ -166,8 +166,6 @@ class _EquipoScreenState extends State<EquipoScreen> with SingleTickerProviderSt
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _invitar,
-        backgroundColor: AppTheme.primaryRed,
-        foregroundColor: Colors.white,
         icon: const Icon(Icons.person_add_alt_1_rounded),
         label: const Text('Invitar'),
       ),

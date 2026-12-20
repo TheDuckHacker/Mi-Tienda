@@ -130,7 +130,7 @@ class _ReportesScreenState extends State<ReportesScreen> {
                           const Divider(),
                           _fila('Utilidad neta', bs(r.utilidadNeta), fuerte: true, color: r.utilidadNeta < 0 ? AppTheme.darkRed : AppTheme.greenSuccess),
                           const SizedBox(height: 4),
-                          Text('Compras en el período: ${bs(r.compras)} (no se restan: ya están en el costo de lo vendido)', style: const TextStyle(fontSize: 11, color: AppTheme.textLight)),
+                          Text('Compras en el período: ${bs(r.compras)} (no se restan: ya están en el costo de lo vendido)', style: const TextStyle(fontSize: 12, color: AppTheme.textLight)),
                           if (r.totalVentas > 0 && r.utilidadBruta == 0)
                             const Padding(
                               padding: EdgeInsets.only(top: 6),
@@ -192,7 +192,7 @@ class _ReportesScreenState extends State<ReportesScreen> {
                                     Expanded(child: Text('${p.cantidad} × ${p.nombre}', overflow: TextOverflow.ellipsis)),
                                     Text(bs(p.total), style: const TextStyle(fontWeight: FontWeight.w700)),
                                     const SizedBox(width: 8),
-                                    Text('+${bs(p.utilidad)}', style: const TextStyle(fontSize: 11, color: AppTheme.greenSuccess)),
+                                    Text('+${bs(p.utilidad)}', style: const TextStyle(fontSize: 12, color: AppTheme.greenSuccess)),
                                   ],
                                 ),
                               ),

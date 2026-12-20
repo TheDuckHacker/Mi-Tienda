@@ -154,7 +154,7 @@ class _CajaScreenState extends State<CajaScreen> {
                       onPressed: _abrir,
                       icon: const Icon(Icons.lock_open_rounded),
                       label: const Text('Abrir caja'),
-                      style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryRed, foregroundColor: Colors.white),
+                      
                     ),
                   ],
                 ),
@@ -198,7 +198,7 @@ class _CajaScreenState extends State<CajaScreen> {
                   onPressed: () => _cerrar(r),
                   icon: const Icon(Icons.lock_rounded),
                   label: const Text('Cerrar caja y hacer arqueo'),
-                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryRed, foregroundColor: Colors.white),
+                  
                 ),
               ),
             ],

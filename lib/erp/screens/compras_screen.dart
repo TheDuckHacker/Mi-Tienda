@@ -81,8 +81,6 @@ class _ComprasScreenState extends ConsumerState<ComprasScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _nueva,
-        backgroundColor: AppTheme.primaryRed,
-        foregroundColor: Colors.white,
         icon: const Icon(Icons.add_rounded),
         label: const Text('Nueva compra'),
       ),
@@ -108,7 +106,7 @@ class _ComprasScreenState extends ConsumerState<ComprasScreen> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(bs(c.total), style: const TextStyle(fontWeight: FontWeight.w800)),
-                    if (c.saldo > 0) Text('Debe ${bs(c.saldo)}', style: const TextStyle(color: AppTheme.darkRed, fontSize: 11)),
+                    if (c.saldo > 0) Text('Debe ${bs(c.saldo)}', style: const TextStyle(color: AppTheme.darkRed, fontSize: 12)),
                   ],
                 ),
               );
