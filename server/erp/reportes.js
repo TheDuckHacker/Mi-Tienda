@@ -32,6 +32,8 @@ router.get(
 
     const porMetodo = {};
     const porVendedor = {};
+    const porSucursal = {};
+    const nombresSucursal = Object.fromEntries((await listarFilas('sucursales', [q.equal('negocioId', negocioId)], 100)).map((s) => [s.$id, s.nombre]));
     const porDia = {};
     const porProducto = {};
     let totalVentas = 0;
@@ -50,6 +52,11 @@ router.get(
       const pv = (porVendedor[vendedor] ||= { nombre: vendedor, ventas: 0, total: 0 });
       pv.ventas += 1;
       pv.total = r2(pv.total + total);
+
+      const sucId = v.sucursalId || '-';
+      const ps = (porSucursal[sucId] ||= { id: sucId, nombre: nombresSucursal[sucId] || 'Sin sucursal', ventas: 0, total: 0 });
+      ps.ventas += 1;
+      ps.total = r2(ps.total + total);
 
       const dia = String(v.fecha).slice(0, 10);
       porDia[dia] = r2((porDia[dia] || 0) + total);
@@ -91,6 +98,7 @@ router.get(
         porMetodo,
         porDia: Object.entries(porDia).sort().map(([dia, total]) => ({ dia, total })),
         porVendedor: Object.values(porVendedor).sort((a, b) => b.total - a.total),
+        porSucursal: Object.values(porSucursal).sort((a, b) => b.total - a.total),
       },
       utilidadBruta: r2(utilidadBruta),
       margenBruto: totalVentas > 0 ? r2((utilidadBruta / totalVentas) * 100) : 0,

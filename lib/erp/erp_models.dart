@@ -311,8 +311,27 @@ class GastoErp {
   );
 }
 
+/// Sucursal del negocio (el inventario es uno solo para todas).
+class Sucursal {
+  final String id;
+  final String nombre;
+  final String direccion;
+  final bool activa;
+
+  const Sucursal({required this.id, required this.nombre, required this.direccion, required this.activa});
+
+  factory Sucursal.fromJson(Map<String, dynamic> j) => Sucursal(
+    id: _s(j['id']),
+    nombre: _s(j['nombre']),
+    direccion: _s(j['direccion']),
+    activa: j['activa'] != false,
+  );
+}
+
 class CajaErp {
   final String id;
+  final String nombre;
+  final String sucursalNombre;
   final String estado;
   final String abiertaPorNombre;
   final DateTime fechaApertura;
@@ -324,6 +343,8 @@ class CajaErp {
 
   const CajaErp({
     required this.id,
+    required this.nombre,
+    required this.sucursalNombre,
     required this.estado,
     required this.abiertaPorNombre,
     required this.fechaApertura,
@@ -336,8 +357,13 @@ class CajaErp {
 
   bool get abierta => estado == 'abierta';
 
+  /// Nombre para mostrar: "Caja Norte 1 · Norte".
+  String get titulo => sucursalNombre.isEmpty ? (nombre.isEmpty ? 'Caja' : nombre) : '${nombre.isEmpty ? 'Caja' : nombre} · $sucursalNombre';
+
   factory CajaErp.fromJson(Map<String, dynamic> j) => CajaErp(
     id: _s(j['id']),
+    nombre: _s(j['nombre']),
+    sucursalNombre: _s(j['sucursalNombre']),
     estado: _s(j['estado']),
     abiertaPorNombre: _s(j['abiertaPorNombre']),
     fechaApertura: _f(j['fechaApertura']),
@@ -478,6 +504,7 @@ class ResumenReporte {
   final Map<String, double> porMetodo;
   final List<MapEntry<String, double>> porDia;
   final List<MapEntry<String, double>> porVendedor;
+  final List<MapEntry<String, double>> porSucursal;
   final double utilidadBruta;
   final double margenBruto;
   final double gastos;
@@ -501,6 +528,7 @@ class ResumenReporte {
     required this.porMetodo,
     required this.porDia,
     required this.porVendedor,
+    required this.porSucursal,
     required this.utilidadBruta,
     required this.margenBruto,
     required this.gastos,
@@ -533,6 +561,9 @@ class ResumenReporte {
           .map((e) => MapEntry(_s((e as Map)['dia']), _n(e['total'])))
           .toList(),
       porVendedor: (v['porVendedor'] as List? ?? const [])
+          .map((e) => MapEntry(_s((e as Map)['nombre']), _n(e['total'])))
+          .toList(),
+      porSucursal: (v['porSucursal'] as List? ?? const [])
           .map((e) => MapEntry(_s((e as Map)['nombre']), _n(e['total'])))
           .toList(),
       utilidadBruta: _n(j['utilidadBruta']),

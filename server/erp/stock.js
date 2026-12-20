@@ -38,12 +38,12 @@ async function moverStock(ctx, producto, delta, tipo, referencia, nota, extraPro
 }
 
 // Caja abierta del negocio (como mucho una a la vez), o null.
-async function cajaAbierta(negocioId) {
-  const cajas = await listarFilas(
-    'cajas',
-    [q.equal('negocioId', negocioId), q.equal('estado', 'abierta')],
-    1
-  );
+// Cada cajero tiene su propia caja: varias pueden estar abiertas a la vez.
+// Con `usuarioId` se busca la caja abierta de esa persona.
+async function cajaAbierta(negocioId, usuarioId) {
+  const consultas = [q.equal('negocioId', negocioId), q.equal('estado', 'abierta')];
+  if (usuarioId) consultas.push(q.equal('abiertaPor', usuarioId));
+  const cajas = await listarFilas('cajas', consultas, 1);
   return cajas[0] || null;
 }
 

@@ -295,13 +295,43 @@ class ErpApi {
     );
   }
 
-  static Future<void> abrirCaja(double montoInicial) =>
-      _llamar('POST', '/caja/abrir', cuerpo: {'montoInicial': montoInicial});
+  static Future<void> abrirCaja(double montoInicial, {String? sucursalId, String? nombre}) => _llamar(
+    'POST',
+    '/caja/abrir',
+    cuerpo: {'montoInicial': montoInicial, 'sucursalId': ?sucursalId, 'nombre': ?nombre},
+  );
 
-  static Future<CajaErp> cerrarCaja(double montoContado) async {
-    final r = await _llamar('POST', '/caja/cerrar', cuerpo: {'montoContado': montoContado});
+  /// Cierra tu caja, o (dueño y gerente) la de otra persona con [cajaId].
+  static Future<CajaErp> cerrarCaja(double montoContado, {String? cajaId}) async {
+    final r = await _llamar('POST', '/caja/cerrar', cuerpo: {'montoContado': montoContado, 'cajaId': ?cajaId});
     return CajaErp.fromJson(Map<String, dynamic>.from(r['caja'] as Map));
   }
+
+  /// Todas las cajas abiertas ahora (solo dueño y gerente).
+  static Future<List<({CajaErp caja, ResumenCaja resumen})>> cajasAbiertas() async {
+    final r = await _llamar('GET', '/caja/abiertas');
+    return [
+      for (final e in (r['cajas'] as List? ?? const []))
+        (
+          caja: CajaErp.fromJson(Map<String, dynamic>.from((e as Map)['caja'] as Map)),
+          resumen: ResumenCaja.fromJson(Map<String, dynamic>.from(e['resumen'] as Map)),
+        ),
+    ];
+  }
+
+  // ------------------------------------------------------------ Sucursales
+
+  static Future<List<Sucursal>> sucursales() async =>
+      _lista(await _llamar('GET', '/sucursales'), 'sucursales', Sucursal.fromJson);
+
+  static Future<void> crearSucursal(String nombre, String direccion) =>
+      _llamar('POST', '/sucursales', cuerpo: {'nombre': nombre, 'direccion': direccion});
+
+  static Future<void> editarSucursal(String id, {String? nombre, String? direccion, bool? activa}) => _llamar(
+    'PATCH',
+    '/sucursales/$id',
+    cuerpo: {'nombre': ?nombre, 'direccion': ?direccion, 'activa': ?activa},
+  );
 
   static Future<List<CajaErp>> historialCajas() async =>
       _lista(await _llamar('GET', '/caja/historial'), 'cajas', CajaErp.fromJson);

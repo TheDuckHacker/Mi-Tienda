@@ -64,7 +64,7 @@ const ESQUEMA = [
   {
     id: TABLAS.ventas, nombre: 'ERP ventas', nueva: true,
     columnas: [
-      s('negocioId', 36, true), i('numero'), s('fecha', 40), s('items', 100000), f('subtotal'), f('descuento'), f('total'),
+      s('negocioId', 36, true), s('sucursalId', 36), i('numero'), s('fecha', 40), s('items', 100000), f('subtotal'), f('descuento'), f('total'),
       f('costoTotal'), s('metodoPago', 20), s('clienteId', 36), s('clienteNombre', 100), s('usuarioId', 36),
       s('vendedorNombre', 100), s('cajaId', 36), s('estado', 20), f('pagado'), f('saldo'), s('refCliente', 64),
       s('origen', 20), s('pedidoId', 36), s('nota', 200), s('anuladaPor', 36), s('fechaAnulacion', 40),
@@ -95,10 +95,10 @@ const ESQUEMA = [
   {
     id: TABLAS.cajas, nombre: 'ERP cajas', nueva: true,
     columnas: [
-      s('negocioId', 36, true), s('estado', 20), s('abiertaPor', 36), s('abiertaPorNombre', 100), s('fechaApertura', 40),
+      s('negocioId', 36, true), s('nombre', 60), s('sucursalId', 36), s('sucursalNombre', 80), s('estado', 20), s('abiertaPor', 36), s('abiertaPorNombre', 100), s('fechaApertura', 40),
       f('montoInicial'), s('fechaCierre', 40), s('cerradaPor', 36), f('montoContado'), f('montoEsperado'), f('diferencia'),
     ],
-    indices: [{ cols: ['negocioId'] }, { cols: ['estado'] }, { cols: ['fechaApertura'] }],
+    indices: [{ cols: ['negocioId'] }, { cols: ['estado'] }, { cols: ['fechaApertura'] }, { cols: ['abiertaPor'] }, { cols: ['sucursalId'] }],
   },
   {
     id: TABLAS.pagos, nombre: 'ERP pagos de deudas', nueva: true,
@@ -119,6 +119,11 @@ const ESQUEMA = [
   {
     id: TABLAS.costos, nombre: 'ERP costos (privado)', nueva: true,
     columnas: [s('negocioId', 36, true), s('productoId', 36, true), f('costo')],
+    indices: [{ cols: ['negocioId'] }],
+  },
+  {
+    id: TABLAS.sucursales, nombre: 'ERP sucursales', nueva: true,
+    columnas: [s('negocioId', 36, true), s('nombre', 80, true), s('direccion', 200), b('activa', true), s('fechaCreacion', 40)],
     indices: [{ cols: ['negocioId'] }],
   },
   {

@@ -2,7 +2,7 @@ const express = require('express');
 const { ID_VALIDO, listarFilas, crearFila, actualizarFila, obtenerFila, eliminarFila, q } = require('../appwrite');
 const { ErrorApi, r2, ahoraISO, texto, limpiar, ruta, conBloqueo, auditar, rangoFechas } = require('./util');
 const { cajaAbierta } = require('./stock');
-const { exigir } = require('./acceso');
+const { exigir, puede } = require('./acceso');
 
 const aFila = (f) => ({ ...f, id: f.$id });
 
@@ -45,10 +45,11 @@ async function resumenCaja(negocioId, caja) {
   return r;
 }
 
+// Tu caja (cada cajero tiene la suya).
 cajaRouter.get(
   '/actual',
   ruta(async (req, res) => {
-    const caja = await cajaAbierta(req.ctx.negocioId);
+    const caja = await cajaAbierta(req.ctx.negocioId, req.ctx.usuario.id);
     if (!caja) return res.json({ caja: null, resumen: null });
     res.json({ caja: aFila(caja), resumen: await resumenCaja(req.ctx.negocioId, caja) });
   })
@@ -58,21 +59,36 @@ cajaRouter.post(
   '/abrir',
   ruta(async (req, res) => {
     const ctx = req.ctx;
-    const montoInicial = r2(Number((req.body || {}).montoInicial ?? 0));
+    const b = req.body || {};
+    const montoInicial = r2(Number(b.montoInicial ?? 0));
     if (!(montoInicial >= 0)) throw new ErrorApi(400, 'Monto inicial inválido.');
 
     const caja = await conBloqueo(ctx.negocioId, async () => {
-      if (await cajaAbierta(ctx.negocioId)) throw new ErrorApi(409, 'Ya hay una caja abierta.');
-      return crearFila('cajas', {
+      if (await cajaAbierta(ctx.negocioId, ctx.usuario.id)) throw new ErrorApi(409, 'Ya tienes una caja abierta.');
+
+      let sucursal = null;
+      if (b.sucursalId) {
+        if (!ID_VALIDO.test(b.sucursalId)) throw new ErrorApi(400, 'Sucursal inválida.');
+        sucursal = await obtenerFila('sucursales', b.sucursalId);
+        if (!sucursal || sucursal.negocioId !== ctx.negocioId || sucursal.activa === false) {
+          throw new ErrorApi(404, 'Esa sucursal no existe.');
+        }
+      }
+      const nombre = texto(b.nombre, 60) || `Caja de ${(ctx.usuario.nombre || 'cajero').slice(0, 40)}`;
+
+      return crearFila('cajas', limpiar({
         negocioId: ctx.negocioId,
+        nombre,
+        sucursalId: sucursal?.$id,
+        sucursalNombre: sucursal?.nombre,
         estado: 'abierta',
         abiertaPor: ctx.usuario.id,
         abiertaPorNombre: (ctx.usuario.nombre || '').slice(0, 100),
         fechaApertura: ahoraISO(),
         montoInicial,
-      });
+      }));
     });
-    await auditar(ctx, 'caja_abierta', `Monto inicial ${montoInicial}`);
+    await auditar(ctx, 'caja_abierta', `${caja.nombre}${caja.sucursalNombre ? ` (${caja.sucursalNombre})` : ''}: monto inicial ${montoInicial}`);
     res.status(201).json({ caja: aFila(caja) });
   })
 );
@@ -81,12 +97,25 @@ cajaRouter.post(
   '/cerrar',
   ruta(async (req, res) => {
     const ctx = req.ctx;
-    const montoContado = r2(Number((req.body || {}).montoContado));
+    const b = req.body || {};
+    const montoContado = r2(Number(b.montoContado));
     if (!(montoContado >= 0)) throw new ErrorApi(400, 'Escribe el efectivo contado.');
 
     const cerrada = await conBloqueo(ctx.negocioId, async () => {
-      const caja = await cajaAbierta(ctx.negocioId);
-      if (!caja) throw new ErrorApi(409, 'No hay una caja abierta.');
+      let caja;
+      if (b.cajaId) {
+        // Cerrar la caja de otra persona: solo quien ve todas las ventas (dueño y gerente).
+        if (!ID_VALIDO.test(b.cajaId)) throw new ErrorApi(400, 'Caja inválida.');
+        caja = await obtenerFila('cajas', b.cajaId);
+        if (!caja || caja.negocioId !== ctx.negocioId) throw new ErrorApi(404, 'Esa caja no existe.');
+        if (caja.abiertaPor !== ctx.usuario.id && !puede(ctx.rol, 'ventas_todas')) {
+          throw new ErrorApi(403, 'Solo el dueño o el gerente cierran la caja de otra persona.');
+        }
+        if (caja.estado !== 'abierta') throw new ErrorApi(409, 'Esa caja ya está cerrada.');
+      } else {
+        caja = await cajaAbierta(ctx.negocioId, ctx.usuario.id);
+        if (!caja) throw new ErrorApi(409, 'No tienes una caja abierta.');
+      }
       const resumen = await resumenCaja(ctx.negocioId, caja);
       return actualizarFila('cajas', caja.$id, {
         estado: 'cerrada',
@@ -102,10 +131,25 @@ cajaRouter.post(
   })
 );
 
+// Todas las cajas abiertas ahora, con su resumen (dueño y gerente).
+cajaRouter.get(
+  '/abiertas',
+  ruta(async (req, res) => {
+    if (!puede(req.ctx.rol, 'ventas_todas')) throw new ErrorApi(403, 'Tu rol no tiene permiso para esto.');
+    const cajas = await listarFilas('cajas', [q.equal('negocioId', req.ctx.negocioId), q.equal('estado', 'abierta'), q.orderAsc('fechaApertura')], 100);
+    const items = [];
+    for (const caja of cajas) items.push({ caja: aFila(caja), resumen: await resumenCaja(req.ctx.negocioId, caja) });
+    res.json({ cajas: items });
+  })
+);
+
+// Historial: el dueño y el gerente ven todas; el cajero solo las suyas.
 cajaRouter.get(
   '/historial',
   ruta(async (req, res) => {
-    const filas = await listarFilas('cajas', [q.equal('negocioId', req.ctx.negocioId), q.orderDesc('fechaApertura')], 60);
+    const consultas = [q.equal('negocioId', req.ctx.negocioId), q.orderDesc('fechaApertura')];
+    if (!puede(req.ctx.rol, 'ventas_todas')) consultas.push(q.equal('abiertaPor', req.ctx.usuario.id));
+    const filas = await listarFilas('cajas', consultas, 60);
     res.json({ cajas: filas.map(aFila) });
   })
 );
@@ -138,7 +182,7 @@ gastosRouter.post(
     if (!concepto) throw new ErrorApi(400, 'Escribe el concepto del gasto.');
     if (!(monto > 0)) throw new ErrorApi(400, 'El monto debe ser mayor a cero.');
 
-    const caja = await cajaAbierta(ctx.negocioId);
+    const caja = await cajaAbierta(ctx.negocioId, ctx.usuario.id);
     const fila = await crearFila(
       'gastos',
       limpiar({

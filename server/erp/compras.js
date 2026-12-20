@@ -72,7 +72,7 @@ router.post(
         saldo = r2(total - pagado);
       }
 
-      const caja = b.metodoPago === 'efectivo' || (b.metodoPago === 'credito' && pagado > 0) ? await cajaAbierta(ctx.negocioId) : null;
+      const caja = b.metodoPago === 'efectivo' || (b.metodoPago === 'credito' && pagado > 0) ? await cajaAbierta(ctx.negocioId, ctx.usuario.id) : null;
 
       const fila = await crearFila(
         'compras',

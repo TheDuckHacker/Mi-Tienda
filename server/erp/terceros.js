@@ -98,7 +98,7 @@ function crearRutasTerceros(tabla, modulo, tipo) {
         if (monto > saldo + 0.009) {
           throw new ErrorApi(400, `El monto supera la deuda actual (${r2(saldo)}).`);
         }
-        const caja = metodo === 'efectivo' ? await cajaAbierta(ctx.negocioId) : null;
+        const caja = metodo === 'efectivo' ? await cajaAbierta(ctx.negocioId, ctx.usuario.id) : null;
 
         const pago = await crearFila(
           'pagos',

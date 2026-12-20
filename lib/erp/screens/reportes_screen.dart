@@ -174,6 +174,11 @@ class _ReportesScreenState extends State<ReportesScreen> {
                         titulo: 'Por forma de pago',
                         hijo: Column(children: [for (final e in r.porMetodo.entries) _fila(nombreMetodo(e.key), bs(e.value))]),
                       ),
+                    if (r.porSucursal.length > 1 || (r.porSucursal.length == 1 && r.porSucursal.first.key != 'Sin sucursal'))
+                      SeccionErp(
+                        titulo: 'Ventas por sucursal',
+                        hijo: Column(children: [for (final e in r.porSucursal) _fila(e.key, bs(e.value))]),
+                      ),
                     if (r.porVendedor.isNotEmpty)
                       SeccionErp(
                         titulo: 'Por vendedor',

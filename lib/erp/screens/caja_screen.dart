@@ -1,44 +1,97 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/theme.dart';
 import '../erp_api.dart';
 import '../erp_models.dart';
 import '../erp_ui.dart';
+import 'sucursales_screen.dart';
 
 /// Caja diaria: apertura con monto inicial, resumen en vivo y cierre con
 /// arqueo (lo contado vs. lo esperado).
-class CajaScreen extends StatefulWidget {
+class CajaScreen extends ConsumerStatefulWidget {
   const CajaScreen({super.key});
 
   @override
-  State<CajaScreen> createState() => _CajaScreenState();
+  ConsumerState<CajaScreen> createState() => _CajaScreenState();
 }
 
-class _CajaScreenState extends State<CajaScreen> {
+class _CajaScreenState extends ConsumerState<CajaScreen> {
   late Future<({CajaErp? caja, ResumenCaja? resumen})> _futuro = ErpApi.cajaActual();
 
-  void _recargar() => setState(() => _futuro = ErpApi.cajaActual());
+  // Las demás cajas abiertas: solo las ve el dueño o el gerente (para los demás llega vacío).
+  late Future<List<({CajaErp caja, ResumenCaja resumen})>> _otras = _cargarOtras();
+
+  Future<List<({CajaErp caja, ResumenCaja resumen})>> _cargarOtras() =>
+      ErpApi.cajasAbiertas().catchError((_) => <({CajaErp caja, ResumenCaja resumen})>[]);
+
+  void _recargar() => setState(() {
+    _futuro = ErpApi.cajaActual();
+    _otras = _cargarOtras();
+  });
 
   Future<void> _abrir() async {
-    final monto = await pedirMonto(context, titulo: 'Abrir caja', etiqueta: 'Efectivo inicial (Bs)', inicial: 0, confirmar: 'Abrir');
-    if (monto == null) return;
+    List<Sucursal> sucursales = const [];
     try {
-      await ErpApi.abrirCaja(monto);
+      sucursales = (await ErpApi.sucursales()).where((s) => s.activa).toList();
+    } catch (_) {
+      // sin sucursales también se puede abrir
+    }
+    if (!mounted) return;
+    final montoCtrl = TextEditingController(text: '0');
+    Sucursal? elegida = sucursales.length == 1 ? sucursales.first : null;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('Abrir caja'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: montoCtrl,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'Efectivo inicial (Bs)'),
+              ),
+              if (sucursales.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<Sucursal>(
+                  initialValue: elegida,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Sucursal'),
+                  items: [for (final s in sucursales) DropdownMenuItem(value: s, child: Text(s.nombre, overflow: TextOverflow.ellipsis))],
+                  onChanged: (s) => setD(() => elegida = s),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+            ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Abrir')),
+          ],
+        ),
+      ),
+    );
+    final monto = double.tryParse(montoCtrl.text.trim().replaceAll(',', '.'));
+    if (ok != true || monto == null || monto < 0) return;
+    try {
+      await ErpApi.abrirCaja(monto, sucursalId: elegida?.id);
       _recargar();
     } catch (e) {
       if (mounted) avisar(context, mensajeDeError(e), error: true);
     }
   }
 
-  Future<void> _cerrar(ResumenCaja r) async {
+  Future<void> _cerrar({String? cajaId, String? nombre}) async {
     final contado = await pedirMonto(
       context,
-      titulo: 'Cerrar caja',
+      titulo: nombre == null ? 'Cerrar caja' : 'Cerrar $nombre',
       etiqueta: 'Efectivo contado (Bs)',
       confirmar: 'Cerrar caja',
     );
     if (contado == null) return;
     try {
-      final caja = await ErpApi.cerrarCaja(contado);
+      final caja = await ErpApi.cerrarCaja(contado, cajaId: cajaId);
       if (!mounted) return;
       final dif = caja.diferencia;
       await showDialog<void>(
@@ -111,6 +164,31 @@ class _CajaScreenState extends State<CajaScreen> {
     );
   }
 
+  /// Cajas abiertas de otras personas (solo llegan para el dueño y el gerente).
+  Widget _otrasCajas(String? miId) {
+    return FutureBuilder<List<({CajaErp caja, ResumenCaja resumen})>>(
+      future: _otras,
+      builder: (context, snap) {
+        final lista = (snap.data ?? const <({CajaErp caja, ResumenCaja resumen})>[]).where((e) => e.caja.id != miId).toList();
+        if (lista.isEmpty) return const SizedBox.shrink();
+        return SeccionErp(
+          titulo: 'Otras cajas abiertas',
+          hijo: Column(
+            children: [
+              for (final e in lista)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(e.caja.titulo, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text('${e.caja.abiertaPorNombre} · debe haber ${bs(e.resumen.esperadoEfectivo)}', style: const TextStyle(fontSize: 12)),
+                  trailing: TextButton(onPressed: () => _cerrar(cajaId: e.caja.id, nombre: e.caja.titulo), child: const Text('Cerrar')),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _fila(String t, double v, {bool negativo = false, bool fuerte = false}) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
@@ -127,6 +205,14 @@ class _CajaScreenState extends State<CajaScreen> {
       appBar: AppBar(
         title: const Text('Caja'),
         actions: [
+          IconButton(
+            tooltip: 'Sucursales',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => SucursalesScreen(puedeEditar: ref.read(accesoProvider).value?.rol == 'admin')),
+            ),
+            icon: const Icon(Icons.storefront_rounded),
+          ),
           IconButton(tooltip: 'Cierres anteriores', onPressed: _historial, icon: const Icon(Icons.history_rounded)),
           IconButton(onPressed: _recargar, icon: const Icon(Icons.refresh_rounded)),
         ],
@@ -154,8 +240,9 @@ class _CajaScreenState extends State<CajaScreen> {
                       onPressed: _abrir,
                       icon: const Icon(Icons.lock_open_rounded),
                       label: const Text('Abrir caja'),
-                      
                     ),
+                    const SizedBox(height: 16),
+                    _otrasCajas(null),
                   ],
                 ),
               ),
@@ -164,6 +251,7 @@ class _CajaScreenState extends State<CajaScreen> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              Text(caja.titulo, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
               Text('Abierta por ${caja.abiertaPorNombre} · ${fechaHora(caja.fechaApertura)}', style: const TextStyle(color: AppTheme.textLight)),
               const SizedBox(height: 12),
               SeccionErp(
@@ -195,12 +283,13 @@ class _CajaScreenState extends State<CajaScreen> {
               SizedBox(
                 height: 52,
                 child: ElevatedButton.icon(
-                  onPressed: () => _cerrar(r),
+                  onPressed: () => _cerrar(),
                   icon: const Icon(Icons.lock_rounded),
                   label: const Text('Cerrar caja y hacer arqueo'),
-                  
                 ),
               ),
+              const SizedBox(height: 12),
+              _otrasCajas(caja.id),
             ],
           );
         },

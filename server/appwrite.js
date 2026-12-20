@@ -26,6 +26,8 @@ const TABLAS = {
   costos: 'erp_costos',
   // Lotes con fecha de vencimiento (cantidad que queda de cada lote).
   lotes: 'erp_lotes',
+  // Sucursales del negocio (el inventario es uno solo para todas).
+  sucursales: 'erp_sucursales',
 };
 
 // API key de Appwrite con permisos de lectura/escritura sobre filas.

@@ -68,7 +68,7 @@ async function registrarVenta(ctx, d) {
     saldo = r2(total - pagado);
   }
 
-  const caja = await cajaAbierta(ctx.negocioId);
+  const caja = await cajaAbierta(ctx.negocioId, ctx.usuario.id);
   const numero = await siguienteNumeroVenta(ctx.negocio);
 
   // Stock y lotes primero: así la venta guarda de qué lote salió cada cosa
@@ -97,6 +97,7 @@ async function registrarVenta(ctx, d) {
       usuarioId: ctx.usuario.id,
       vendedorNombre: (ctx.usuario.nombre || '').slice(0, 100) || undefined,
       cajaId: caja?.$id,
+      sucursalId: caja?.sucursalId,
       estado: 'completada',
       pagado,
       saldo,

@@ -100,6 +100,19 @@ void main() {
       expect(l(12).producto, 'Leche');
     });
 
+    test('Caja: título con sucursal y sin ella', () {
+      CajaErp c(String nombre, String suc) => CajaErp.fromJson({'id': 'c1', 'nombre': nombre, 'sucursalNombre': suc, 'estado': 'abierta', 'fechaApertura': '2026-12-20T10:00:00Z'});
+      expect(c('Caja Norte 1', 'Norte').titulo, 'Caja Norte 1 · Norte');
+      expect(c('Caja de Ana', '').titulo, 'Caja de Ana');
+      expect(c('', '').titulo, 'Caja');
+      expect(c('', '').abierta, isTrue);
+    });
+
+    test('Sucursal: activa salvo que diga lo contrario', () {
+      expect(Sucursal.fromJson({'id': 's1', 'nombre': 'Centro'}).activa, isTrue);
+      expect(Sucursal.fromJson({'id': 's1', 'nombre': 'Centro', 'activa': false}).activa, isFalse);
+    });
+
     test('Empleado sin usuario es una invitación pendiente', () {
       final e = Empleado.fromJson({'id': 'e1', 'nombre': 'Ana', 'rol': 'cajero', 'codigoInvitacion': 'ABCD1234'});
       expect(e.pendiente, isTrue);

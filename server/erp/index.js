@@ -24,6 +24,7 @@ erp.use('/clientes', clientes);
 erp.use('/proveedores', proveedores);
 erp.use('/caja', cajaRouter);
 erp.use('/gastos', gastosRouter);
+erp.use('/sucursales', require('./sucursales'));
 erp.use('/reportes', require('./reportes'));
 erp.use('/equipo', equipoRouter);
 erp.use('/pedidos', require('./pedidosAdmin'));
