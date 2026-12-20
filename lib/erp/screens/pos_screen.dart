@@ -205,7 +205,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     var unidades = 0;
     for (final p in productos) {
       final n = _carrito[p.id] ?? 0;
-      total += p.precio * n;
+      total += p.precioPara(n) * n;
       unidades += n;
     }
 
@@ -275,7 +275,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         subtitle: Text(
-                          '${bs(p.precio)} / ${p.unidad} · Stock: ${p.stock}${p.stockBajo ? '  ⚠ bajo' : ''}',
+                          '${bs(p.precio)} / ${p.unidad}'
+                          '${p.tienePrecioMayor ? ' · ${bs(p.precioMayor)} desde ${p.cantidadMayor}' : ''}'
+                          ' · Stock: ${p.stock}${p.stockBajo ? '  ⚠ bajo' : ''}',
                           style: TextStyle(
                             color: agotado
                                 ? AppTheme.darkRed
@@ -391,8 +393,10 @@ class _CobroSheetState extends State<_CobroSheet> {
   double _num(TextEditingController c) =>
       double.tryParse(c.text.trim().replaceAll(',', '.')) ?? 0;
 
-  double get _subtotal =>
-      widget.lineas.fold(0.0, (s, l) => s + l.producto.precio * l.cantidad);
+  double get _subtotal => widget.lineas.fold(
+    0.0,
+    (s, l) => s + l.producto.precioPara(l.cantidad) * l.cantidad,
+  );
   double get _descuento => _num(_descuentoCtrl).clamp(0, _subtotal).toDouble();
   double get _total => _subtotal - _descuento;
   double get _vuelto => _metodo == 'efectivo' && _num(_recibidoCtrl) > _total
@@ -510,11 +514,15 @@ class _CobroSheetState extends State<_CobroSheet> {
                           children: [
                             Expanded(
                               child: Text(
-                                '${l.cantidad} × ${l.producto.nombre}',
+                                '${l.cantidad} × ${l.producto.nombre}${l.producto.esPorMayor(l.cantidad) ? ' (por mayor)' : ''}',
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            Text(bs(l.producto.precio * l.cantidad)),
+                            Text(
+                              bs(
+                                l.producto.precioPara(l.cantidad) * l.cantidad,
+                              ),
+                            ),
                           ],
                         ),
                       ),

@@ -344,7 +344,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
                                       ),
                                     ),
                                     Text(
-                                      '${item.cantidad} ${item.producto.unidad} x Bs. ${item.producto.precio.toStringAsFixed(2)}',
+                                      '${item.cantidad} ${item.producto.unidad} x Bs. ${item.precioUnitario.toStringAsFixed(2)}',
                                       style: TextStyle(
                                         color: AppTheme.textLight,
                                         fontSize: 12,

@@ -30,6 +30,49 @@ class Acceso {
   );
 }
 
+/// Lote de un producto con fecha de vencimiento (cuánto queda de él).
+class LoteErp {
+  final String id;
+  final String productoId;
+  final String producto;
+  final String codigo;
+  final String vencimiento; // AAAA-MM-DD
+  final int cantidad;
+
+  /// Días que faltan para vencer (negativo = ya venció). Lo calcula el servidor.
+  final int dias;
+
+  const LoteErp({
+    required this.id,
+    required this.productoId,
+    required this.producto,
+    required this.codigo,
+    required this.vencimiento,
+    required this.cantidad,
+    required this.dias,
+  });
+
+  bool get vencido => dias < 0;
+
+  String get textoDias => dias < 0
+      ? 'Venció hace ${-dias} ${dias == -1 ? 'día' : 'días'}'
+      : dias == 0
+      ? 'Vence hoy'
+      : dias == 1
+      ? 'Vence mañana'
+      : 'Vence en $dias días';
+
+  factory LoteErp.fromJson(Map<String, dynamic> j) => LoteErp(
+    id: _s(j['id'] ?? j[r'$id']),
+    productoId: _s(j['productoId']),
+    producto: _s(j['productoNombre'] ?? j['nombre']),
+    codigo: _s(j['codigo']),
+    vencimiento: _s(j['vencimiento']),
+    cantidad: _i(j['cantidad']),
+    dias: _i(j['dias']),
+  );
+}
+
 /// Cliente o proveedor (ambos tienen nombre, contacto y un saldo).
 class Tercero {
   final String id;
@@ -445,6 +488,7 @@ class ResumenReporte {
   final double valorInventarioCosto;
   final double valorInventarioPrecio;
   final List<({String nombre, int stock, int minimo})> stockBajo;
+  final List<LoteErp> porVencer;
   final double porCobrar;
   final double porPagar;
 
@@ -467,6 +511,7 @@ class ResumenReporte {
     required this.valorInventarioCosto,
     required this.valorInventarioPrecio,
     required this.stockBajo,
+    required this.porVencer,
     required this.porCobrar,
     required this.porPagar,
   });
@@ -509,6 +554,9 @@ class ResumenReporte {
               minimo: _i(e['stockMinimo']),
             ),
           )
+          .toList(),
+      porVencer: (j['porVencer'] as List? ?? const [])
+          .map((e) => LoteErp.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
       porCobrar: _n(j['porCobrar']),
       porPagar: _n(j['porPagar']),

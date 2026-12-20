@@ -1,7 +1,7 @@
 const express = require('express');
 const { ID_VALIDO, listarFilas, crearFila, actualizarFila, obtenerFila, q } = require('../appwrite');
 const { ErrorApi, r2, ahoraISO, texto, limpiar, ruta, conBloqueo, auditar, rangoFechas } = require('./util');
-const { productoDelNegocio, moverStock, cajaAbierta, siguienteNumeroVenta, costoDe } = require('./stock');
+const { productoDelNegocio, moverStock, cajaAbierta, siguienteNumeroVenta, costoDe, precioPara, consumirLotes, devolverLotes } = require('./stock');
 const { exigir, puede } = require('./acceso');
 
 const router = express.Router();
@@ -29,7 +29,7 @@ async function registrarVenta(ctx, d) {
   let subtotal = 0;
   let costoTotal = 0;
 
-  for (const { producto, cantidad, precio } of productos) {
+  for (const { producto, cantidad, precio, mayor } of productos) {
     const costo = await costoDe(producto.$id);
     const sub = r2(precio * cantidad);
     subtotal += sub;
@@ -39,6 +39,7 @@ async function registrarVenta(ctx, d) {
       nombre: producto.nombre,
       cantidad,
       precio,
+      mayor: mayor === true ? true : undefined,
       costo,
       subtotal: sub,
     });
@@ -70,6 +71,15 @@ async function registrarVenta(ctx, d) {
   const caja = await cajaAbierta(ctx.negocioId);
   const numero = await siguienteNumeroVenta(ctx.negocio);
 
+  // Stock y lotes primero: así la venta guarda de qué lote salió cada cosa
+  // y una anulación puede devolverlo.
+  for (let i = 0; i < productos.length; i++) {
+    const { producto, cantidad } = productos[i];
+    await moverStock(ctx, producto, -cantidad, 'venta', `V${numero}`, undefined);
+    const usados = await consumirLotes(ctx, producto, cantidad);
+    if (usados.length) items[i].lotes = usados;
+  }
+
   const fila = await crearFila(
     'ventas',
     limpiar({
@@ -96,10 +106,6 @@ async function registrarVenta(ctx, d) {
       nota,
     })
   );
-
-  for (const { producto, cantidad } of productos) {
-    await moverStock(ctx, producto, -cantidad, 'venta', `V${numero}`, undefined);
-  }
 
   if (cliente && saldo > 0) {
     await actualizarFila('clientes', cliente.$id, { saldo: r2((Number(cliente.saldo) || 0) + saldo) });
@@ -144,7 +150,8 @@ router.post(
       const productos = [];
       for (const [productoId, cantidad] of cantidades) {
         const producto = await productoDelNegocio(ctx.negocioId, productoId);
-        productos.push({ producto, cantidad, precio: Number(producto.precio) });
+        const { precio, mayor } = precioPara(producto, cantidad);
+        productos.push({ producto, cantidad, precio, mayor });
       }
 
       const r = await registrarVenta(ctx, {
@@ -208,6 +215,7 @@ router.post(
         const producto = await obtenerFila('productos', it.productoId);
         if (producto && producto.negocioId === ctx.negocioId) {
           await moverStock(ctx, producto, it.cantidad, 'anulacion', `V${venta.numero}`, motivo);
+          await devolverLotes(it.lotes);
         }
       }
 

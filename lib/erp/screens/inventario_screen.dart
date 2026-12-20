@@ -7,6 +7,7 @@ import '../../provides/productos_provider.dart';
 import '../erp_api.dart';
 import '../erp_models.dart';
 import '../erp_ui.dart';
+import 'lotes_screen.dart';
 
 /// Inventario: stock actual, alertas de stock mínimo, valor del inventario,
 /// ajustes por conteo físico y kardex (historial de movimientos).
@@ -157,6 +158,11 @@ class _InventarioScreenState extends ConsumerState<InventarioScreen> {
       appBar: AppBar(
         title: const Text('Inventario'),
         actions: [
+          IconButton(
+            tooltip: 'Vencimientos',
+            icon: const Icon(Icons.event_busy_rounded),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LotesScreen())),
+          ),
           if (rol == 'admin')
             IconButton(
               tooltip: 'Editar catálogo',

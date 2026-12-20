@@ -83,4 +83,88 @@ async function fijarCosto(negocioId, productoId, costo) {
   }
 }
 
-module.exports = { productoDelNegocio, moverStock, cajaAbierta, siguienteNumeroVenta, costoDe, costosDelNegocio, fijarCosto };
+// ---------------------------------------------------------------------------
+// Precio por mayor: si el producto tiene precioMayor y cantidadMayor, a partir
+// de esa cantidad en una misma venta se cobra el precio por mayor.
+// ---------------------------------------------------------------------------
+function precioPara(producto, cantidad) {
+  const normal = Number(producto.precio) || 0;
+  const mayor = Number(producto.precioMayor) || 0;
+  const minimo = Number(producto.cantidadMayor) || 0;
+  if (mayor > 0 && minimo >= 2 && cantidad >= minimo) return { precio: mayor, mayor: true };
+  return { precio: normal, mayor: false };
+}
+
+// ---------------------------------------------------------------------------
+// Lotes con vencimiento. El stock total sigue en el producto; los lotes dicen
+// cuánto de ese stock vence cuándo. Las ventas gastan primero el lote que
+// vence antes (PEPS) y NUNCA sacan de un lote vencido.
+// ---------------------------------------------------------------------------
+
+// Fecha de hoy en Bolivia (UTC-4), 'AAAA-MM-DD'.
+function hoy() {
+  return new Date(Date.now() - 4 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+function diasHasta(fecha) {
+  const a = Date.parse(`${hoy()}T00:00:00Z`);
+  const b = Date.parse(`${fecha}T00:00:00Z`);
+  return Math.round((b - a) / 86400000);
+}
+
+const FECHA_VALIDA = /^\d{4}-\d{2}-\d{2}$/;
+function fechaValida(f) {
+  return typeof f === 'string' && FECHA_VALIDA.test(f) && !Number.isNaN(Date.parse(`${f}T00:00:00Z`)) && new Date(`${f}T00:00:00Z`).toISOString().slice(0, 10) === f;
+}
+
+// Lotes con unidades de un producto, el que vence antes primero.
+async function lotesActivos(negocioId, productoId) {
+  const consultas = [q.equal('negocioId', negocioId)];
+  if (productoId) consultas.push(q.equal('productoId', productoId));
+  const filas = await listarFilas('lotes', consultas);
+  return filas.filter((l) => Number(l.cantidad) > 0).sort((a, b) => String(a.vencimiento).localeCompare(String(b.vencimiento)));
+}
+
+async function crearLote(ctx, producto, { cantidad, vencimiento, codigo, compraId }) {
+  return crearFila('lotes', limpiar({
+    negocioId: ctx.negocioId,
+    productoId: producto.$id,
+    productoNombre: (producto.nombre || '').slice(0, 100),
+    codigo: codigo ? String(codigo).slice(0, 40) : undefined,
+    vencimiento,
+    cantidad,
+    cantidadInicial: cantidad,
+    fechaIngreso: ahoraISO(),
+    compraId,
+  }));
+}
+
+// Descuenta `cantidad` de los lotes vigentes (PEPS). Devuelve [{loteId, cantidad}]
+// con lo que salió de lotes; el resto salió de stock sin lote.
+async function consumirLotes(ctx, producto, cantidad) {
+  const usados = [];
+  let falta = cantidad;
+  const hoyStr = hoy();
+  for (const lote of await lotesActivos(ctx.negocioId, producto.$id)) {
+    if (falta <= 0) break;
+    if (String(lote.vencimiento) < hoyStr) continue; // vencido: no se vende
+    const toma = Math.min(falta, Number(lote.cantidad));
+    await actualizarFila('lotes', lote.$id, { cantidad: Number(lote.cantidad) - toma });
+    usados.push({ loteId: lote.$id, cantidad: toma });
+    falta -= toma;
+  }
+  return usados;
+}
+
+// Devuelve a sus lotes lo que una venta anulada había sacado.
+async function devolverLotes(usados) {
+  for (const u of usados || []) {
+    const lote = await obtenerFila('lotes', u.loteId);
+    if (lote) await actualizarFila('lotes', lote.$id, { cantidad: Number(lote.cantidad) + Number(u.cantidad) });
+  }
+}
+
+module.exports = {
+  productoDelNegocio, moverStock, cajaAbierta, siguienteNumeroVenta, costoDe, costosDelNegocio, fijarCosto,
+  precioPara, hoy, diasHasta, fechaValida, lotesActivos, crearLote, consumirLotes, devolverLotes,
+};

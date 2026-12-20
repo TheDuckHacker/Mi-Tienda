@@ -22,6 +22,21 @@ void main() {
       expect(p.stockBajo, isFalse);
     });
 
+    test('precio por mayor: aplica desde la cantidad indicada', () {
+      final p = Producto.fromJson({...base, 'precioMayor': 8, 'cantidadMayor': 10});
+      expect(p.tienePrecioMayor, isTrue);
+      expect(p.precioPara(9), 10);
+      expect(p.precioPara(10), 8);
+      expect(p.esPorMayor(25), isTrue);
+    });
+
+    test('sin precio por mayor (o con datos incompletos) siempre cobra el normal', () {
+      expect(Producto.fromJson(base).precioPara(1000), 10);
+      final sinCantidad = Producto.fromJson({...base, 'precioMayor': 8, 'cantidadMayor': 0});
+      expect(sinCantidad.tienePrecioMayor, isFalse);
+      expect(sinCantidad.precioPara(1000), 10);
+    });
+
     test('guarda y recupera stock mínimo y código de barras', () {
       final p = Producto.fromJson({
         ...base,
@@ -72,6 +87,17 @@ void main() {
       expect(a.tiene('ventas'), isTrue);
       expect(a.tiene('equipo'), isFalse);
       expect(a.negocioNombre, 'Mi Tienda');
+    });
+
+    test('Lote: textos de vencimiento', () {
+      LoteErp l(int dias) => LoteErp.fromJson({'id': 'l', 'productoId': 'p1', 'nombre': 'Leche', 'vencimiento': '2030-01-01', 'cantidad': 4, 'dias': dias});
+      expect(l(-3).vencido, isTrue);
+      expect(l(-3).textoDias, 'Venció hace 3 días');
+      expect(l(-1).textoDias, 'Venció hace 1 día');
+      expect(l(0).textoDias, 'Vence hoy');
+      expect(l(1).textoDias, 'Vence mañana');
+      expect(l(12).textoDias, 'Vence en 12 días');
+      expect(l(12).producto, 'Leche');
     });
 
     test('Empleado sin usuario es una invitación pendiente', () {

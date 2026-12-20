@@ -1,7 +1,7 @@
 const express = require('express');
 const { ID_VALIDO, listarFilas, crearFila, actualizarFila, obtenerFila, q } = require('../appwrite');
 const { ErrorApi, r2, ahoraISO, texto, limpiar, ruta, conBloqueo, auditar, rangoFechas } = require('./util');
-const { productoDelNegocio, moverStock, cajaAbierta, costoDe, fijarCosto } = require('./stock');
+const { productoDelNegocio, moverStock, cajaAbierta, costoDe, fijarCosto, fechaValida, hoy, crearLote } = require('./stock');
 const { exigir } = require('./acceso');
 
 const router = express.Router();
@@ -38,7 +38,10 @@ router.post(
       if (!it || !ID_VALIDO.test(it.productoId || '') || !Number.isInteger(it.cantidad) || it.cantidad < 1 || it.cantidad > 1000000 || !(costo >= 0)) {
         throw new ErrorApi(400, 'Hay un producto inválido en la compra.');
       }
-      lineas.push({ productoId: it.productoId, cantidad: it.cantidad, costo: r2(costo) });
+      const vencimiento = it.vencimiento ? String(it.vencimiento) : undefined;
+      if (vencimiento && !fechaValida(vencimiento)) throw new ErrorApi(400, 'La fecha de vencimiento no es válida (usa AAAA-MM-DD).');
+      if (vencimiento && vencimiento < hoy()) throw new ErrorApi(400, 'No puedes ingresar mercadería que ya venció.');
+      lineas.push({ productoId: it.productoId, cantidad: it.cantidad, costo: r2(costo), vencimiento, lote: texto(it.lote, 40) });
     }
 
     const resultado = await conBloqueo(ctx.negocioId, async () => {
@@ -58,7 +61,7 @@ router.post(
         const producto = await productoDelNegocio(ctx.negocioId, l.productoId);
         productos.push({ producto, l });
         total += l.costo * l.cantidad;
-        items.push({ productoId: producto.$id, nombre: producto.nombre, cantidad: l.cantidad, costoUnitario: l.costo, subtotal: r2(l.costo * l.cantidad) });
+        items.push({ productoId: producto.$id, nombre: producto.nombre, cantidad: l.cantidad, costoUnitario: l.costo, subtotal: r2(l.costo * l.cantidad), vencimiento: l.vencimiento, lote: l.lote });
       }
       total = r2(total);
 
@@ -96,6 +99,7 @@ router.post(
         const nuevoCosto = stockActual > 0 ? r2((stockActual * costoActual + l.cantidad * l.costo) / (stockActual + l.cantidad)) : l.costo;
         await moverStock(ctx, producto, l.cantidad, 'compra', fila.$id);
         await fijarCosto(ctx.negocioId, producto.$id, nuevoCosto);
+        if (l.vencimiento) await crearLote(ctx, producto, { cantidad: l.cantidad, vencimiento: l.vencimiento, codigo: l.lote, compraId: fila.$id });
       }
 
       if (proveedor && saldo > 0) {

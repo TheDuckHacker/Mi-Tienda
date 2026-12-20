@@ -211,6 +211,16 @@ class _ReportesScreenState extends State<ReportesScreen> {
                         ],
                       ),
                     ),
+                    if (r.porVencer.isNotEmpty)
+                      SeccionErp(
+                        titulo: 'Por vencer',
+                        hijo: Column(
+                          children: [
+                            for (final l in r.porVencer)
+                              _fila('${l.producto} (${l.cantidad})', l.textoDias, color: l.dias <= 7 ? AppTheme.darkRed : null),
+                          ],
+                        ),
+                      ),
                     if (r.stockBajo.isNotEmpty)
                       SeccionErp(
                         titulo: 'Por reponer',

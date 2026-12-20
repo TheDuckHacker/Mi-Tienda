@@ -9,6 +9,10 @@ class Producto {
   final String unidad; // kg, litro, unidad, etc.
   final int stockMinimo; // avisa cuando el stock llega a este nivel
   final String codigoBarras;
+  // Precio por mayor: desde `cantidadMayor` unidades se cobra `precioMayor` c/u.
+  // 0 = sin precio por mayor. El servidor aplica la misma regla al cobrar.
+  final double precioMayor;
+  final int cantidadMayor;
 
   Producto({
     required this.id,
@@ -21,9 +25,21 @@ class Producto {
     required this.unidad,
     this.stockMinimo = 0,
     this.codigoBarras = '',
+    this.precioMayor = 0,
+    this.cantidadMayor = 0,
   });
 
   bool get stockBajo => stockMinimo > 0 && stock <= stockMinimo;
+
+  /// Mismas condiciones que el servidor (server/erp/stock.js → precioPara).
+  bool get tienePrecioMayor => precioMayor > 0 && cantidadMayor >= 2;
+
+  bool esPorMayor(int cantidad) =>
+      tienePrecioMayor && cantidad >= cantidadMayor;
+
+  /// Precio de cada unidad según cuántas se llevan.
+  double precioPara(int cantidad) =>
+      esPorMayor(cantidad) ? precioMayor : precio;
 
   Producto copyWith({
     String? id,
@@ -36,6 +52,8 @@ class Producto {
     String? unidad,
     int? stockMinimo,
     String? codigoBarras,
+    double? precioMayor,
+    int? cantidadMayor,
   }) {
     return Producto(
       id: id ?? this.id,
@@ -48,6 +66,8 @@ class Producto {
       unidad: unidad ?? this.unidad,
       stockMinimo: stockMinimo ?? this.stockMinimo,
       codigoBarras: codigoBarras ?? this.codigoBarras,
+      precioMayor: precioMayor ?? this.precioMayor,
+      cantidadMayor: cantidadMayor ?? this.cantidadMayor,
     );
   }
 
@@ -63,6 +83,8 @@ class Producto {
       'unidad': unidad,
       'stockMinimo': stockMinimo,
       'codigoBarras': codigoBarras,
+      'precioMayor': precioMayor,
+      'cantidadMayor': cantidadMayor,
     };
   }
 
@@ -78,6 +100,8 @@ class Producto {
       unidad: json['unidad'] as String,
       stockMinimo: (json['stockMinimo'] as num?)?.toInt() ?? 0,
       codigoBarras: json['codigoBarras'] as String? ?? '',
+      precioMayor: (json['precioMayor'] as num?)?.toDouble() ?? 0,
+      cantidadMayor: (json['cantidadMayor'] as num?)?.toInt() ?? 0,
     );
   }
 }

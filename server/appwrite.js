@@ -24,6 +24,8 @@ const TABLAS = {
   // Costo de cada producto (id de fila = id del producto). Privado: los
   // clientes pueden leer 'productos', así que el costo no puede vivir ahí.
   costos: 'erp_costos',
+  // Lotes con fecha de vencimiento (cantidad que queda de cada lote).
+  lotes: 'erp_lotes',
 };
 
 // API key de Appwrite con permisos de lectura/escritura sobre filas.

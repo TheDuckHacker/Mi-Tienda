@@ -26,6 +26,8 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
   final _costoController = TextEditingController();
   final _stockMinimoController = TextEditingController();
   final _codigoBarrasController = TextEditingController();
+  final _precioMayorController = TextEditingController();
+  final _cantidadMayorController = TextEditingController();
   final _unidadController = TextEditingController();
   final _categoriaController = TextEditingController();
   final _imagenController = TextEditingController();
@@ -46,6 +48,8 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
     _costoController.dispose();
     _stockMinimoController.dispose();
     _codigoBarrasController.dispose();
+    _precioMayorController.dispose();
+    _cantidadMayorController.dispose();
     _unidadController.dispose();
     _categoriaController.dispose();
     _imagenController.dispose();
@@ -102,6 +106,8 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
     _costoOriginal = null;
     _stockMinimoController.clear();
     _codigoBarrasController.clear();
+    _precioMayorController.clear();
+    _cantidadMayorController.clear();
     _unidadController.clear();
     _categoriaController.clear();
     _nuevaCategoriaController.clear();
@@ -121,6 +127,8 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
       _costoOriginal = null;
       _stockMinimoController.text = producto.stockMinimo == 0 ? '' : producto.stockMinimo.toString();
       _codigoBarrasController.text = producto.codigoBarras;
+      _precioMayorController.text = producto.tienePrecioMayor ? producto.precioMayor.toString() : '';
+      _cantidadMayorController.text = producto.tienePrecioMayor ? producto.cantidadMayor.toString() : '';
       _unidadController.text = producto.unidad;
       _categoriaController.text = producto.categoria;
       _categoriaSeleccionada = producto.categoria;
@@ -482,6 +490,59 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                         ),
                         const SizedBox(height: 16),
 
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: _buildModernTextField(
+                                controller: _precioMayorController,
+                                label: 'Precio por mayor',
+                                icon: Icons.sell_outlined,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                validator: (value) {
+                                  final t = (value ?? '').trim();
+                                  if (t.isEmpty) return null;
+                                  final n = double.tryParse(t);
+                                  if (n == null || n <= 0) {
+                                    return 'Número inválido';
+                                  }
+                                  final normal = double.tryParse(
+                                    _precioController.text.trim(),
+                                  );
+                                  if (normal != null && n >= normal) {
+                                    return 'Menor al precio normal';
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _buildModernTextField(
+                                controller: _cantidadMayorController,
+                                label: 'Desde cuántas',
+                                icon: Icons.inventory_2_outlined,
+                                keyboardType: TextInputType.number,
+                                validator: (value) {
+                                  final t = (value ?? '').trim();
+                                  final conPrecio = _precioMayorController.text
+                                      .trim()
+                                      .isNotEmpty;
+                                  if (t.isEmpty) {
+                                    return conPrecio ? 'Pon la cantidad' : null;
+                                  }
+                                  final n = int.tryParse(t);
+                                  return n == null || n < 2 ? 'Mínimo 2' : null;
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+
                         _buildModernTextField(
                           controller: _codigoBarrasController,
                           label: 'Código de barras (opcional)',
@@ -585,6 +646,12 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
       stock: int.parse(_stockController.text),
       stockMinimo: int.tryParse(_stockMinimoController.text.trim()) ?? 0,
       codigoBarras: _codigoBarrasController.text.trim(),
+      precioMayor: _precioMayorController.text.trim().isEmpty
+          ? 0
+          : double.parse(_precioMayorController.text.trim()),
+      cantidadMayor: _precioMayorController.text.trim().isEmpty
+          ? 0
+          : int.parse(_cantidadMayorController.text.trim()),
       unidad: _unidadController.text.trim(),
       categoria: _categoriaSeleccionada ?? _categoriaController.text.trim(),
       imagen: imagenUrl,

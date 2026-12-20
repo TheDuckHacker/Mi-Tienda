@@ -3,7 +3,7 @@ const { listarFilas, q } = require('../appwrite');
 const { r2, ruta, rangoFechas } = require('./util');
 const { exigir } = require('./acceso');
 const { aVenta } = require('./ventas');
-const { costosDelNegocio } = require('./stock');
+const { costosDelNegocio, lotesActivos, diasHasta } = require('./stock');
 
 const router = express.Router();
 router.use(exigir('reportes'));
@@ -72,9 +72,16 @@ router.get(
       .slice(0, 30)
       .map((p) => ({ id: p.$id, nombre: p.nombre, stock: Number(p.stock) || 0, stockMinimo: Number(p.stockMinimo) || 0 }));
 
+    // Lotes que ya vencieron o vencen en los próximos 30 días (solo si tienen unidades).
+    const porVencer = (await lotesActivos(negocioId))
+      .map((l) => ({ id: l.$id, productoId: l.productoId, nombre: l.productoNombre, codigo: l.codigo, vencimiento: l.vencimiento, cantidad: Number(l.cantidad) || 0, dias: diasHasta(l.vencimiento) }))
+      .filter((l) => l.dias <= 30)
+      .slice(0, 30);
+
     res.json({
       desde,
       hasta,
+      porVencer,
       ventas: {
         cantidad: ventas.length,
         anuladas,

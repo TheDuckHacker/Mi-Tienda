@@ -122,7 +122,9 @@ class _LineaCompra {
   final Producto producto;
   int cantidad;
   double costo;
-  _LineaCompra(this.producto, this.cantidad, this.costo);
+  String? vencimiento; // AAAA-MM-DD
+  String? lote;
+  _LineaCompra(this.producto, this.cantidad, this.costo, {this.vencimiento, this.lote});
 }
 
 class NuevaCompraScreen extends ConsumerStatefulWidget {
@@ -179,9 +181,11 @@ class _NuevaCompraScreenState extends ConsumerState<NuevaCompraScreen> {
 
     final cantCtrl = TextEditingController(text: '1');
     final costoCtrl = TextEditingController(text: (_costos[elegido.id] ?? 0) > 0 ? _costos[elegido.id].toString() : '');
+    final loteCtrl = TextEditingController();
+    DateTime? vence;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
         title: Text(elegido.nombre),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -198,13 +202,36 @@ class _NuevaCompraScreenState extends ConsumerState<NuevaCompraScreen> {
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(labelText: 'Costo por unidad (Bs)'),
             ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final hoy = DateTime.now();
+                final f = await showDatePicker(
+                  context: ctx,
+                  initialDate: vence ?? hoy.add(const Duration(days: 30)),
+                  firstDate: DateTime(hoy.year, hoy.month, hoy.day),
+                  lastDate: DateTime(hoy.year + 10),
+                  helpText: 'Fecha de vencimiento',
+                );
+                if (f != null) setD(() => vence = f);
+              },
+              icon: const Icon(Icons.event_rounded),
+              label: Text(vence == null ? 'Vencimiento (opcional)' : 'Vence: ${soloFecha(vence!)}'),
+            ),
+            if (vence != null) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: loteCtrl,
+                decoration: const InputDecoration(labelText: 'Código de lote (opcional)'),
+              ),
+            ],
           ],
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Agregar')),
         ],
-      ),
+      )),
     );
     if (ok != true) return;
     final cant = int.tryParse(cantCtrl.text.trim());
@@ -213,7 +240,11 @@ class _NuevaCompraScreenState extends ConsumerState<NuevaCompraScreen> {
       if (mounted) avisar(context, 'Revisa la cantidad y el costo', error: true);
       return;
     }
-    setState(() => _lineas.add(_LineaCompra(elegido, cant, costo)));
+    String? venc;
+    if (vence != null) {
+      venc = '${vence!.year.toString().padLeft(4, '0')}-${vence!.month.toString().padLeft(2, '0')}-${vence!.day.toString().padLeft(2, '0')}';
+    }
+    setState(() => _lineas.add(_LineaCompra(elegido, cant, costo, vencimiento: venc, lote: loteCtrl.text.trim().isEmpty ? null : loteCtrl.text.trim())));
   }
 
   Future<void> _guardar() async {
@@ -233,7 +264,13 @@ class _NuevaCompraScreenState extends ConsumerState<NuevaCompraScreen> {
         if (_metodo == 'credito') 'pagado': double.tryParse(_pagadoCtrl.text.trim().replaceAll(',', '.')) ?? 0,
         'nota': _notaCtrl.text.trim(),
         'items': [
-          for (final l in _lineas) {'productoId': l.producto.id, 'cantidad': l.cantidad, 'costoUnitario': l.costo},
+          for (final l in _lineas) {
+              'productoId': l.producto.id,
+              'cantidad': l.cantidad,
+              'costoUnitario': l.costo,
+              'vencimiento': ?l.vencimiento,
+              'lote': ?l.lote,
+            },
         ],
       });
       if (mounted) {
@@ -278,7 +315,7 @@ class _NuevaCompraScreenState extends ConsumerState<NuevaCompraScreen> {
             Card(
               child: ListTile(
                 title: Text(l.producto.nombre),
-                subtitle: Text('${l.cantidad} × ${bs(l.costo)}'),
+                subtitle: Text('${l.cantidad} × ${bs(l.costo)}${l.vencimiento != null ? ' · vence ${l.vencimiento}' : ''}'),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

@@ -45,7 +45,7 @@ const ESQUEMA = [
   },
   {
     id: TABLAS.productos, nombre: 'productos',
-    columnas: [NEGOCIO_ID, i('stockMinimo'), s('codigoBarras', 64)],
+    columnas: [NEGOCIO_ID, i('stockMinimo'), s('codigoBarras', 64), f('precioMayor'), i('cantidadMayor')],
     indices: [{ cols: ['negocioId'] }, { cols: ['codigoBarras'] }],
   },
   { id: TABLAS.pedidos, nombre: 'pedidos', columnas: [NEGOCIO_ID], indices: [{ cols: ['negocioId'] }] },
@@ -120,6 +120,14 @@ const ESQUEMA = [
     id: TABLAS.costos, nombre: 'ERP costos (privado)', nueva: true,
     columnas: [s('negocioId', 36, true), s('productoId', 36, true), f('costo')],
     indices: [{ cols: ['negocioId'] }],
+  },
+  {
+    id: TABLAS.lotes, nombre: 'ERP lotes con vencimiento', nueva: true,
+    columnas: [
+      s('negocioId', 36, true), s('productoId', 36, true), s('productoNombre', 100), s('codigo', 40),
+      s('vencimiento', 12, true), i('cantidad'), i('cantidadInicial'), s('fechaIngreso', 40), s('compraId', 36),
+    ],
+    indices: [{ cols: ['negocioId'] }, { cols: ['productoId'] }, { cols: ['vencimiento'] }],
   },
   {
     id: TABLAS.auditoria, nombre: 'ERP auditoría', nueva: true,

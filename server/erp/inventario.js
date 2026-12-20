@@ -1,7 +1,8 @@
 const express = require('express');
 const { ID_VALIDO, listarFilas, obtenerFila, q } = require('../appwrite');
 const { ErrorApi, texto, ruta, conBloqueo, auditar } = require('./util');
-const { productoDelNegocio, moverStock, costosDelNegocio, fijarCosto } = require('./stock');
+const { productoDelNegocio, moverStock, costosDelNegocio, fijarCosto, lotesActivos, diasHasta, hoy } = require('./stock');
+const { obtenerFila: obtenerFilaLote, actualizarFila: actualizarFilaLote } = require('../appwrite');
 const { exigir } = require('./acceso');
 
 const router = express.Router();
@@ -73,6 +74,48 @@ router.get(
     }
     const filas = await listarFilas('movimientos', consultas, Math.min(Number(req.query.limit) || 100, 500));
     res.json({ movimientos: filas.map((f) => ({ ...f, id: f.$id })) });
+  })
+);
+
+// GET /api/erp/inventario/lotes?productoId — lotes con unidades, el que vence antes primero.
+router.get(
+  '/lotes',
+  ruta(async (req, res) => {
+    let productoId;
+    if (req.query.productoId) {
+      if (!ID_VALIDO.test(req.query.productoId)) throw new ErrorApi(400, 'Producto inválido.');
+      productoId = req.query.productoId;
+    }
+    const lotes = await lotesActivos(req.ctx.negocioId, productoId);
+    res.json({
+      hoy: hoy(),
+      lotes: lotes.map((l) => ({ ...l, id: l.$id, dias: diasHasta(l.vencimiento), vencido: diasHasta(l.vencimiento) < 0 })),
+    });
+  })
+);
+
+// POST /api/erp/inventario/lotes/:id/baja — saca del stock lo que queda de un lote
+// (vencido, dañado). Queda en el kardex como "ajuste" con el motivo.
+router.post(
+  '/lotes/:id/baja',
+  ruta(async (req, res) => {
+    const ctx = req.ctx;
+    if (!ID_VALIDO.test(req.params.id)) throw new ErrorApi(400, 'Lote inválido.');
+    const nota = texto((req.body || {}).motivo, 200) || 'Baja de lote';
+
+    const dado = await conBloqueo(ctx.negocioId, async () => {
+      const lote = await obtenerFilaLote('lotes', req.params.id);
+      if (!lote || lote.negocioId !== ctx.negocioId) throw new ErrorApi(404, 'El lote no existe.');
+      const cantidad = Number(lote.cantidad) || 0;
+      if (cantidad <= 0) throw new ErrorApi(409, 'Este lote ya no tiene unidades.');
+      const producto = await productoDelNegocio(ctx.negocioId, lote.productoId);
+      await moverStock(ctx, producto, -cantidad, 'ajuste', `lote ${lote.codigo || lote.$id.slice(-6)}`, nota);
+      await actualizarFilaLote('lotes', lote.$id, { cantidad: 0 });
+      return { cantidad, nombre: producto.nombre, vencimiento: lote.vencimiento };
+    });
+
+    await auditar(ctx, 'baja_lote', `${dado.nombre}: ${dado.cantidad} u. (vence ${dado.vencimiento}) — ${nota}`);
+    res.json({ dadasDeBaja: dado.cantidad });
   })
 );
 

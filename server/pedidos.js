@@ -1,6 +1,7 @@
 const express = require('express');
 const { ID_VALIDO, obtenerFila, crearFila, actualizarFila } = require('./appwrite');
 const { autenticar } = require('./auth');
+const { precioPara } = require('./erp/stock');
 
 const router = express.Router();
 
@@ -67,13 +68,15 @@ router.post('/', async (req, res) => {
         return error(res, 400, 'Un producto del pedido ya no está disponible en esta tienda.');
       }
       const cantidad = items[i].cantidad;
-      total += Number(p.precio) * cantidad;
+      // Precio por mayor si la cantidad lo alcanza; el pedido guarda el precio pactado.
+      const { precio } = precioPara(p, cantidad);
+      total += precio * cantidad;
       itemsFinales.push({
         producto: {
           id: p.$id,
           nombre: p.nombre,
           descripcion: p.descripcion || '',
-          precio: p.precio,
+          precio,
           imagen: p.imagen || '',
           categoria: p.categoria || '',
           stock: p.stock ?? 0,

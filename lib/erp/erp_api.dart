@@ -203,6 +203,26 @@ class ErpApi {
   static Future<void> fijarCosto(String productoId, double costo) =>
       _llamar('PUT', '/inventario/costo', cuerpo: {'productoId': productoId, 'costo': costo});
 
+  /// Lotes con unidades y fecha de vencimiento (el que vence antes, primero).
+  static Future<List<LoteErp>> lotes({String? productoId}) async {
+    final r = await _llamar(
+      'GET',
+      '/inventario/lotes',
+      query: {if (productoId != null) 'productoId': productoId},
+    );
+    return _lista(r, 'lotes', LoteErp.fromJson);
+  }
+
+  /// Saca del stock lo que queda de un lote (vencido o dañado). Devuelve las unidades.
+  static Future<int> darDeBajaLote(String loteId, {String? motivo}) async {
+    final r = await _llamar(
+      'POST',
+      '/inventario/lotes/$loteId/baja',
+      cuerpo: {'motivo': motivo},
+    );
+    return (r['dadasDeBaja'] as num?)?.toInt() ?? 0;
+  }
+
   static Future<List<MovimientoStock>> movimientos({String? productoId}) async {
     final r = await _llamar(
       'GET',
