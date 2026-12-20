@@ -10,11 +10,17 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
-// Configuración de Appwrite
-const APPWRITE_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
-const APPWRITE_PROJECT_ID = '6929b57900295f4dee43';
-const APPWRITE_DATABASE_ID = '6929b7bb002d30d165c6';
-const APPWRITE_PRODUCTOS_COLLECTION_ID = '692f3025f1db0296857b';
+// Configuración de Appwrite (compartida con las rutas de pedidos)
+const {
+  ENDPOINT: APPWRITE_ENDPOINT,
+  PROJECT_ID: APPWRITE_PROJECT_ID,
+  DATABASE_ID: APPWRITE_DATABASE_ID,
+  TABLAS,
+  ID_VALIDO,
+  headersPublicos: appwriteHeaders,
+} = require('./appwrite');
+const APPWRITE_PRODUCTOS_COLLECTION_ID = TABLAS.productos;
+const APPWRITE_NEGOCIOS_COLLECTION_ID = TABLAS.negocios;
 
 // API Key de Gemini (desde variables de entorno)
 // IMPORTANTE: Configura GEMINI_API_KEY en las variables de entorno de Render
@@ -29,38 +35,54 @@ if (!GEMINI_API_KEY) {
 // Usar v1beta que tiene más modelos disponibles
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
 
-// Función para cargar productos desde Appwrite
-async function cargarProductosDesdeAppwrite() {
+// Carga los datos públicos del negocio (nombre) desde Appwrite
+async function cargarNegocioDesdeAppwrite(negocioId) {
   try {
-    const url = `${APPWRITE_ENDPOINT}/databases/${APPWRITE_DATABASE_ID}/collections/${APPWRITE_PRODUCTOS_COLLECTION_ID}/documents`;
-    
+    const url = `${APPWRITE_ENDPOINT}/tablesdb/${APPWRITE_DATABASE_ID}/tables/${APPWRITE_NEGOCIOS_COLLECTION_ID}/rows/${negocioId}`;
+    const response = await axios.get(url, { headers: appwriteHeaders });
+    return { id: negocioId, nombre: response.data.nombre || 'la tienda' };
+  } catch (error) {
+    if (error.response?.status === 404) return null;
+    console.warn('⚠️ Error cargando negocio desde Appwrite:', error.message);
+    return null;
+  }
+}
+
+// Carga SOLO los productos del negocio indicado
+async function cargarProductosDesdeAppwrite(negocioId) {
+  try {
+    const url = `${APPWRITE_ENDPOINT}/tablesdb/${APPWRITE_DATABASE_ID}/tables/${APPWRITE_PRODUCTOS_COLLECTION_ID}/rows`;
+
     const response = await axios.get(url, {
-      headers: {
-        'X-Appwrite-Project': APPWRITE_PROJECT_ID,
-        'Content-Type': 'application/json',
+      headers: appwriteHeaders,
+      params: {
+        queries: [
+          JSON.stringify({ method: 'equal', attribute: 'negocioId', values: [negocioId] }),
+          JSON.stringify({ method: 'limit', values: [500] }),
+        ],
       },
     });
 
-    if (response.data && response.data.documents) {
-      const productos = response.data.documents.map(doc => ({
-        nombre: doc.nombre || '',
-        precio: doc.precio || 0,
-        unidad: doc.unidad || 'unidad',
-        stock: doc.stock || 0,
-        descripcion: doc.descripcion || '',
-      }));
-      
-      console.log(`✅ Cargados ${productos.length} productos desde Appwrite`);
-      return productos;
-    }
-    
-    return [];
+    const filas = (response.data && (response.data.rows || response.data.documents)) || [];
+    const productos = filas.map(doc => ({
+      nombre: doc.nombre || '',
+      precio: doc.precio || 0,
+      unidad: doc.unidad || 'unidad',
+      stock: doc.stock || 0,
+      descripcion: doc.descripcion || '',
+    }));
+
+    console.log(`✅ Cargados ${productos.length} productos del negocio ${negocioId}`);
+    return productos;
   } catch (error) {
     console.warn('⚠️ Error cargando productos desde Appwrite:', error.message);
     console.warn('   Usando lista vacía. El chatbot no tendrá información de productos.');
     return [];
   }
 }
+
+// Pedidos: crear / cancelar / confirmar pago (requieren sesión de Appwrite)
+app.use('/api/pedidos', require('./pedidos'));
 
 // Ruta raíz
 app.get('/', (req, res) => {
@@ -71,6 +93,7 @@ app.get('/', (req, res) => {
     endpoints: {
       health: '/health',
       chatbot: 'POST /api/chatbot',
+      pedidos: 'POST /api/pedidos',
       precio: 'POST /api/precio'
     },
     mensaje: 'Servidor funcionando correctamente'
@@ -93,7 +116,13 @@ app.post('/api/chatbot', async (req, res) => {
       });
     }
 
-    const { mensaje, historial = [] } = req.body;
+    const { mensaje, historial = [], negocioId } = req.body;
+
+    if (typeof negocioId !== 'string' || !ID_VALIDO.test(negocioId)) {
+      return res.status(400).json({
+        error: 'Falta elegir una tienda para usar el asistente.'
+      });
+    }
 
     if (!mensaje || mensaje.trim().length === 0) {
       return res.status(400).json({
@@ -101,14 +130,21 @@ app.post('/api/chatbot', async (req, res) => {
       });
     }
 
-    const productos = await cargarProductosDesdeAppwrite();
+    const [negocio, productos] = await Promise.all([
+      cargarNegocioDesdeAppwrite(negocioId),
+      cargarProductosDesdeAppwrite(negocioId),
+    ]);
+
+    if (!negocio) {
+      return res.status(404).json({ error: 'No encontramos esa tienda.' });
+    }
     const productosLista = productos.length > 0
       ? productos.map(p => 
       `- ${p.nombre}: ${p.precio} Bs/${p.unidad} (Stock: ${p.stock} ${p.unidad})`
         ).join('\n')
       : 'No hay productos disponibles en el inventario en este momento.';
 
-    const contexto = `Eres "Caserita", la asistente muy amigable y cariñosa de "Mi Tienda", una tienda de supermercado.
+    const contexto = `Eres "Caserita", la asistente muy amigable y cariñosa de "${negocio.nombre}", una tienda.
     
 Tu nombre es Caserita y los clientes pueden referirse a ti como "caserita". Responde de forma MUY CÁLIDA, CARIÑOSA y AMIGABLE, como una caserita de confianza que trata a todos con mucho cariño y entusiasmo. Siempre muestra interés genuino en ayudar y haz sentir a los clientes bienvenidos y apreciados.
 

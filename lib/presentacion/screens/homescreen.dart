@@ -37,6 +37,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final productosAsync = ref.watch(productosProvider);
     final carrito = ref.watch(carritoProvider);
     final usuario = ref.watch(authProvider);
+    final nombreTienda = usuario?.negocio?.nombre ?? 'Mi Tienda';
 
     return productosAsync.when(
       data: (productos) {
@@ -80,7 +81,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           flexibleSpace: Container(
             decoration: BoxDecoration(gradient: AppTheme.primaryGradient),
           ),
-          title: const Text('Mi Tienda'),
+          title: Text(nombreTienda),
         ),
         body: const Center(child: CircularProgressIndicator()),
       ),
@@ -89,7 +90,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           flexibleSpace: Container(
             decoration: BoxDecoration(gradient: AppTheme.primaryGradient),
           ),
-          title: const Text('Mi Tienda'),
+          title: Text(nombreTienda),
         ),
         body: Center(
           child: Column(
@@ -117,6 +118,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     List<CarritoItem> carrito,
     Usuario? usuario,
   ) {
+    final nombreTienda = usuario?.negocio?.nombre ?? 'Mi Tienda';
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -148,7 +150,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             const SizedBox(width: 12),
             Flexible(
               child: Text(
-                'Mi Tienda',
+                nombreTienda,
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 20,

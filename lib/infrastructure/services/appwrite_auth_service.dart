@@ -2,7 +2,9 @@ import 'package:appwrite/appwrite.dart';
 import 'package:appwrite/models.dart' as models;
 import 'appwrite_service.dart';
 import '../../config/appwrite_config.dart';
+import '../../config/models/negocio.dart';
 import '../../config/models/usuario.dart';
+import 'appwrite_negocios_service.dart';
 import 'appwrite_sesiones_service.dart';
 
 class AppwriteAuthService {
@@ -11,17 +13,12 @@ class AppwriteAuthService {
       final user = await AppwriteService.account.get();
 
       try {
-        final usuario = await _cargarUsuarioDesdeDB(user.$id);
-        return usuario;
+        return await _conNegocio(await _cargarUsuarioDesdeDB(user.$id));
       } catch (e) {
-        return await _crearUsuarioEnDB(user);
+        return await _conNegocio(await _crearUsuarioEnDB(user));
       }
-    } on AppwriteException catch (e) {
-      if (e.code == 401) {
-        return null;
-      }
-      return null;
     } catch (e) {
+      // 401 (sin sesión) u otro error: no hay usuario.
       return null;
     }
   }
@@ -35,14 +32,7 @@ class AppwriteAuthService {
 
     while (intentos < maxIntentos) {
       try {
-        try {
-          await AppwriteService.account.deleteSession(sessionId: 'current');
-          AppwriteService.clearSession();
-        } catch (e) {
-          if (e is AppwriteException && e.code == 401) {
-            AppwriteService.clearSession();
-          } else {}
-        }
+        await _cerrarSesionPrevia();
 
         final session = await AppwriteService.account
             .createEmailPasswordSession(email: email, password: password)
@@ -66,48 +56,8 @@ class AppwriteAuthService {
           },
         );
 
-        final usuario = await _cargarUsuarioDesdeDB(user.$id);
-
-        final emailUsuario = usuario.email.toLowerCase();
-        String rolFinal = usuario.rol;
-
-        if (emailUsuario == AppwriteConfig.adminEmail &&
-            usuario.rol != 'admin') {
-          rolFinal = 'admin';
-        } else if (emailUsuario.isNotEmpty && usuario.rol == 'invitado') {
-          rolFinal = 'cliente';
-        }
-
-        if (rolFinal != usuario.rol) {
-          final usuarioActualizado = Usuario(
-            id: usuario.id,
-            email: usuario.email,
-            nombre: usuario.nombre,
-            rol: rolFinal,
-            fechaCreacion: usuario.fechaCreacion,
-          );
-
-          try {
-            await AppwriteSesionesService.registrarSesion(
-              usuarioId: usuarioActualizado.id,
-              tipoSesion: 'email',
-            );
-          } catch (e) {
-            // registro de sesión opcional, no bloquear login
-          }
-
-          return usuarioActualizado;
-        }
-
-        try {
-          await AppwriteSesionesService.registrarSesion(
-            usuarioId: usuario.id,
-            tipoSesion: 'email',
-          );
-        } catch (e) {
-          // registro de sesión opcional, no bloquear login
-        }
-
+        final usuario = await _conNegocio(await _cargarUsuarioDesdeDB(user.$id));
+        await _registrarSesion(usuario.id, 'email');
         return usuario;
       } on AppwriteException catch (e) {
         if (e.message?.contains('Connection') == true ||
@@ -140,20 +90,16 @@ class AppwriteAuthService {
     );
   }
 
+  /// Crea una cuenta nueva. La cuenta nace como 'cliente' sin negocio: el
+  /// siguiente paso (pantalla de onboarding) es crear un negocio o entrar
+  /// a uno con su código.
   static Future<Usuario> registrarConEmail({
     required String email,
     required String password,
     required String nombre,
   }) async {
     try {
-      try {
-        await AppwriteService.account.deleteSession(sessionId: 'current');
-        AppwriteService.clearSession();
-      } catch (e) {
-        if (e is AppwriteException && e.code == 401) {
-          AppwriteService.clearSession();
-        } else {}
-      }
+      await _cerrarSesionPrevia();
 
       try {
         final user = await AppwriteService.account.create(
@@ -163,9 +109,6 @@ class AppwriteAuthService {
           name: nombre,
         );
 
-        final esAdmin = email.toLowerCase() == AppwriteConfig.adminEmail;
-        final rolFinal = esAdmin ? 'admin' : 'cliente';
-
         try {
           await AppwriteService.tablesDB.createRow(
             databaseId: AppwriteConfig.databaseId,
@@ -174,7 +117,7 @@ class AppwriteAuthService {
             data: {
               'email': email,
               'nombre': nombre,
-              'rol': rolFinal,
+              'rol': 'cliente',
               'fechaCreacion': DateTime.now().toIso8601String(),
             },
             permissions: [
@@ -185,24 +128,10 @@ class AppwriteAuthService {
         } on AppwriteException catch (e) {
           if (e.code == 404) {
             throw Exception(
-              'Error: La colección de usuarios no existe en Appwrite. Por favor, verifica el ID de la colección en Appwrite Console y actualiza appwrite_config.dart. Revisa los logs para más detalles.',
+              'Error: La colección de usuarios no existe en Appwrite. Verifica el ID de la colección en appwrite_config.dart.',
             );
           }
-
-          if (e.code == 409) {
-            try {
-              await AppwriteService.tablesDB.updateRow(
-                databaseId: AppwriteConfig.databaseId,
-                tableId: AppwriteConfig.usuariosCollectionId,
-                rowId: user.$id,
-                data: {'email': email, 'nombre': nombre, 'rol': rolFinal},
-              );
-            } catch (updateError) {
-              // ignorar error de actualización
-            }
-          }
-        } catch (e) {
-          // ignorar errores al crear documento
+          // Otros errores (p. ej. 409): _cargarUsuarioDesdeDB lo repara al iniciar sesión.
         }
 
         return await iniciarSesionConEmail(email: email, password: password);
@@ -210,239 +139,49 @@ class AppwriteAuthService {
         if (e.code == 409 ||
             (e.message?.toLowerCase().contains('already exists') == true) ||
             (e.message?.toLowerCase().contains('duplicate') == true)) {
-          try {
-            final usuario = await iniciarSesionConEmail(
-              email: email,
-              password: password,
-            );
-            return usuario;
-          } on AppwriteException catch (loginError) {
-            if (loginError.code == 401 ||
-                loginError.message?.toLowerCase().contains(
-                      'invalid credentials',
-                    ) ==
-                    true ||
-                loginError.message?.toLowerCase().contains('password') ==
-                    true) {
-              throw Exception(
-                'Ya existe una cuenta con este email. Por favor, usa "Iniciar Sesión" con tu contraseña correcta.',
-              );
-            }
-            throw Exception(
-              'Ya existe una cuenta con este email. Si es tu cuenta, usa "Iniciar Sesión" en lugar de "Registrarse".',
-            );
-          } catch (loginError) {
-            throw Exception(
-              'Ya existe una cuenta con este email. Por favor, usa "Iniciar Sesión" con tu contraseña correcta.',
-            );
-          }
+          throw Exception(
+            'Ya existe una cuenta con este email. Por favor, usa "Iniciar Sesión" con tu contraseña.',
+          );
         }
-
-        final errorTraducido = _traducirError(e);
-        throw errorTraducido;
-      } catch (e) {
-        rethrow;
+        throw _traducirError(e);
       }
     } on AppwriteException catch (e) {
       throw _traducirError(e);
     } catch (e) {
-      if (e is Exception) {
-        rethrow;
-      }
+      if (e is Exception) rethrow;
       throw Exception('Error al registrar: $e');
     }
   }
 
   static Future<Usuario> iniciarSesionAnonimo() async {
     try {
-      try {
-        await AppwriteService.account.deleteSession(sessionId: 'current');
-        AppwriteService.clearSession();
-      } catch (e) {
-        if (e is AppwriteException && e.code == 401) {
-          AppwriteService.clearSession();
-        }
-      }
+      await _cerrarSesionPrevia();
 
       final session = await AppwriteService.account.createAnonymousSession();
       AppwriteService.setSession(session.secret);
 
       final user = await AppwriteService.account.get();
 
+      Usuario usuario;
       try {
-        final usuarioExistente = await _cargarUsuarioDesdeDB(user.$id);
-        try {
-          await AppwriteSesionesService.registrarSesion(
-            usuarioId: usuarioExistente.id,
-            tipoSesion: 'anonimo',
-          );
-        } catch (e) {
-          // registro de sesión opcional
-        }
-
-        return usuarioExistente;
+        usuario = await _cargarUsuarioDesdeDB(user.$id);
       } catch (e) {
-        try {
-          await AppwriteService.tablesDB.createRow(
-            databaseId: AppwriteConfig.databaseId,
-            tableId: AppwriteConfig.usuariosCollectionId,
-            rowId: user.$id,
-            data: {
-              'email': '',
-              'nombre': 'Invitado',
-              'rol': 'invitado',
-              'fechaCreacion': DateTime.now().toIso8601String(),
-            },
-            permissions: [
-              Permission.read(Role.user(user.$id)),
-              Permission.write(Role.user(user.$id)),
-            ],
-          );
-
-          try {
-            final usuarioCreado = await _cargarUsuarioDesdeDB(user.$id);
-            try {
-              await AppwriteSesionesService.registrarSesion(
-                usuarioId: usuarioCreado.id,
-                tipoSesion: 'anonimo',
-              );
-            } catch (e) {
-              // registro de sesión opcional
-            }
-
-            return usuarioCreado;
-          } catch (loadError) {
-            final usuarioLocal = Usuario(
-              id: user.$id,
-              email: '',
-              nombre: 'Invitado',
-              rol: 'invitado',
-              fechaCreacion: DateTime.now(),
-            );
-
-            try {
-              await AppwriteSesionesService.registrarSesion(
-                usuarioId: usuarioLocal.id,
-                tipoSesion: 'anonimo',
-              );
-            } catch (e) {
-              // registro de sesión opcional
-            }
-
-            return usuarioLocal;
-          }
-        } on AppwriteException catch (e) {
-          if (e.code == 409) {
-            try {
-              final usuarioExistente = await _cargarUsuarioDesdeDB(user.$id);
-
-              try {
-                await AppwriteSesionesService.registrarSesion(
-                  usuarioId: usuarioExistente.id,
-                  tipoSesion: 'anonimo',
-                );
-              } catch (e) {
-                // registro de sesión opcional
-              }
-
-              return usuarioExistente;
-            } catch (loadError) {
-              final usuarioLocal = Usuario(
-                id: user.$id,
-                email: '',
-                nombre: 'Invitado',
-                rol: 'invitado',
-                fechaCreacion: DateTime.now(),
-              );
-
-              try {
-                await AppwriteSesionesService.registrarSesion(
-                  usuarioId: usuarioLocal.id,
-                  tipoSesion: 'anonimo',
-                );
-              } catch (e) {
-                // registro de sesión opcional
-              }
-
-              return usuarioLocal;
-            }
-          }
-
-          if (e.code == 404) {
-            final usuarioLocal = Usuario(
-              id: user.$id,
-              email: '',
-              nombre: 'Invitado',
-              rol: 'invitado',
-              fechaCreacion: DateTime.now(),
-            );
-
-            try {
-              await AppwriteSesionesService.registrarSesion(
-                usuarioId: usuarioLocal.id,
-                tipoSesion: 'anonimo',
-              );
-            } catch (e) {
-              // registro de sesión opcional
-            }
-
-            return usuarioLocal;
-          }
-
-          final usuarioLocal = Usuario(
-            id: user.$id,
-            email: '',
-            nombre: 'Invitado',
-            rol: 'invitado',
-            fechaCreacion: DateTime.now(),
-          );
-
-          try {
-            await AppwriteSesionesService.registrarSesion(
-              usuarioId: usuarioLocal.id,
-              tipoSesion: 'anonimo',
-            );
-          } catch (e) {
-            // registro de sesión opcional
-          }
-
-          return usuarioLocal;
-        } catch (e) {
-          final usuarioLocal = Usuario(
-            id: user.$id,
-            email: '',
-            nombre: 'Invitado',
-            rol: 'invitado',
-            fechaCreacion: DateTime.now(),
-          );
-
-          try {
-            await AppwriteSesionesService.registrarSesion(
-              usuarioId: usuarioLocal.id,
-              tipoSesion: 'anonimo',
-            );
-          } catch (e) {
-            // registro de sesión opcional
-          }
-
-          return usuarioLocal;
-        }
+        usuario = await _crearInvitadoEnDB(user.$id);
       }
+
+      usuario = await _conNegocio(usuario);
+      await _registrarSesion(usuario.id, 'anonimo');
+      return usuario;
     } on AppwriteException catch (e) {
       if (e.code == 429) {
         throw Exception(
           'Demasiadas solicitudes. Por favor, espera 1-2 minutos antes de intentar de nuevo.',
         );
       }
-
       throw Exception(
         'Error al crear sesión: ${e.message ?? "Error desconocido"}',
       );
     } catch (e) {
-      if (e is Exception && e.toString().contains('Error al crear sesión')) {
-        rethrow;
-      }
-
       throw Exception('Error al crear invitado: $e');
     }
   }
@@ -476,6 +215,159 @@ class AppwriteAuthService {
     }
   }
 
+  // ---------------------------------------------------------------------
+  // Multi-negocio
+  // ---------------------------------------------------------------------
+
+  /// Crea un negocio nuevo cuyo dueño es [usuario], que pasa a ser 'admin'.
+  /// Con [importarDatosPrevios] se asignan al negocio los productos y
+  /// pedidos creados antes del modo multi-negocio.
+  static Future<Usuario> crearNegocio({
+    required Usuario usuario,
+    required String nombre,
+    bool importarDatosPrevios = false,
+  }) async {
+    if (!usuario.puedeCrearNegocio) {
+      throw Exception('Crea una cuenta con email para abrir tu negocio.');
+    }
+    final nombreLimpio = nombre.trim();
+    if (nombreLimpio.length < 2) {
+      throw Exception('Escribe el nombre de tu negocio.');
+    }
+
+    final negocio = await AppwriteNegociosService.crear(
+      nombre: nombreLimpio,
+      duenoId: usuario.id,
+    );
+
+    await _guardarNegocioDelUsuario(usuario.id, negocio.id, rol: 'admin');
+
+    if (importarDatosPrevios) {
+      await AppwriteNegociosService.adoptarDatosPrevios(negocio);
+    }
+
+    return usuario.copyWith(
+      rol: 'admin',
+      negocioId: negocio.id,
+      negocio: negocio,
+    );
+  }
+
+  /// Entra a la tienda identificada por [codigo] como cliente.
+  static Future<Usuario> unirseANegocio({
+    required Usuario usuario,
+    required String codigo,
+  }) async {
+    final negocio = await AppwriteNegociosService.buscarPorCodigo(codigo);
+    if (negocio == null) {
+      throw Exception(
+        'No encontramos ninguna tienda con ese código. Revísalo e intenta de nuevo.',
+      );
+    }
+
+    // El dueño no puede "cambiarse" a otra tienda sin perder la suya.
+    if (usuario.esAdmin && usuario.negocioId != null) {
+      throw Exception('Eres el dueño de tu tienda; no puedes entrar a otra.');
+    }
+
+    await _guardarNegocioDelUsuario(
+      usuario.id,
+      negocio.id,
+      rol: usuario.esInvitado ? 'invitado' : 'cliente',
+    );
+
+    return usuario.copyWith(negocioId: negocio.id, negocio: negocio);
+  }
+
+  // ---------------------------------------------------------------------
+  // Internos
+  // ---------------------------------------------------------------------
+
+  static Future<void> _guardarNegocioDelUsuario(
+    String usuarioId,
+    String negocioId, {
+    required String rol,
+  }) async {
+    try {
+      await AppwriteService.tablesDB.updateRow(
+        databaseId: AppwriteConfig.databaseId,
+        tableId: AppwriteConfig.usuariosCollectionId,
+        rowId: usuarioId,
+        data: {'negocioId': negocioId, 'rol': rol},
+      );
+    } on AppwriteException catch (e) {
+      throw Exception('No se pudo guardar tu tienda: ${e.message}');
+    }
+  }
+
+  static Future<Usuario> _conNegocio(Usuario usuario) async {
+    final negocioId = usuario.negocioId;
+    if (negocioId == null) return usuario;
+
+    try {
+      final Negocio? negocio = await AppwriteNegociosService.obtenerPorId(
+        negocioId,
+      );
+      return negocio == null ? usuario : usuario.copyWith(negocio: negocio);
+    } catch (e) {
+      // Sin red o tabla ausente: el usuario queda sin negocio cargado y la
+      // app le pedirá elegir uno.
+      return usuario;
+    }
+  }
+
+  static Future<void> _cerrarSesionPrevia() async {
+    try {
+      await AppwriteService.account.deleteSession(sessionId: 'current');
+    } catch (e) {
+      // sin sesión previa
+    }
+    AppwriteService.clearSession();
+  }
+
+  static Future<void> _registrarSesion(String usuarioId, String tipo) async {
+    try {
+      await AppwriteSesionesService.registrarSesion(
+        usuarioId: usuarioId,
+        tipoSesion: tipo,
+      );
+    } catch (e) {
+      // registro de sesión opcional, no bloquear el login
+    }
+  }
+
+  static Future<Usuario> _crearInvitadoEnDB(String userId) async {
+    final invitado = Usuario(
+      id: userId,
+      email: '',
+      nombre: 'Invitado',
+      rol: 'invitado',
+      fechaCreacion: DateTime.now(),
+    );
+
+    try {
+      await AppwriteService.tablesDB.createRow(
+        databaseId: AppwriteConfig.databaseId,
+        tableId: AppwriteConfig.usuariosCollectionId,
+        rowId: userId,
+        data: {
+          'email': '',
+          'nombre': 'Invitado',
+          'rol': 'invitado',
+          'fechaCreacion': invitado.fechaCreacion.toIso8601String(),
+        },
+        permissions: [
+          Permission.read(Role.user(userId)),
+          Permission.write(Role.user(userId)),
+        ],
+      );
+    } catch (e) {
+      // Si no se pudo guardar, seguimos con un invitado local.
+    }
+
+    return invitado;
+  }
+
   static Future<Usuario> _cargarUsuarioDesdeDB(String userId) async {
     try {
       final document = await AppwriteService.tablesDB.getRow(
@@ -488,35 +380,19 @@ class AppwriteAuthService {
 
       final email = data['email'] as String? ?? '';
       final rolActual = data['rol'] as String? ?? 'invitado';
-      final esAdmin = email.toLowerCase() == AppwriteConfig.adminEmail;
 
-      bool necesitaActualizacion = false;
-      String rolCorrecto = rolActual;
-
-      if (esAdmin && rolActual != 'admin') {
-        rolCorrecto = 'admin';
-        necesitaActualizacion = true;
-      } else if (email.isNotEmpty && rolActual == 'invitado') {
-        rolCorrecto = 'cliente';
-        necesitaActualizacion = true;
-      }
-
-      if (necesitaActualizacion) {
-        data['rol'] = rolCorrecto;
+      // Un invitado que ya tiene email es un cliente registrado.
+      if (email.isNotEmpty && rolActual == 'invitado') {
+        data['rol'] = 'cliente';
         try {
           await AppwriteService.tablesDB.updateRow(
             databaseId: AppwriteConfig.databaseId,
             tableId: AppwriteConfig.usuariosCollectionId,
             rowId: userId,
-            data: {
-              'email': email,
-              'nombre': data['nombre'],
-              'rol': rolCorrecto,
-              'fechaCreacion': data['fechaCreacion'],
-            },
+            data: {'rol': 'cliente'},
           );
         } catch (e) {
-          // Si falla la sincronización del documento, seguimos con los datos ya cargados.
+          // Si falla la sincronización, seguimos con los datos ya cargados.
         }
       }
 
@@ -538,8 +414,7 @@ class AppwriteAuthService {
     final name = userName.isNotEmpty
         ? userName
         : (email.isNotEmpty ? email.split('@').first : 'Invitado');
-    final esAdmin = email.toLowerCase() == AppwriteConfig.adminEmail;
-    final rol = esAdmin ? 'admin' : (email.isNotEmpty ? 'cliente' : 'invitado');
+    final rol = email.isNotEmpty ? 'cliente' : 'invitado';
 
     try {
       await AppwriteService.tablesDB.createRow(
@@ -558,46 +433,12 @@ class AppwriteAuthService {
         ],
       );
     } on AppwriteException catch (e) {
-      if (e.code == 409) {
-        try {
-          await AppwriteService.tablesDB.updateRow(
-            databaseId: AppwriteConfig.databaseId,
-            tableId: AppwriteConfig.usuariosCollectionId,
-            rowId: user.$id,
-            data: {'email': email, 'nombre': name, 'rol': rol},
-          );
-        } catch (updateError) {
-          if (esAdmin) {
-            try {
-              await AppwriteService.tablesDB.updateRow(
-                databaseId: AppwriteConfig.databaseId,
-                tableId: AppwriteConfig.usuariosCollectionId,
-                rowId: user.$id,
-                data: {'rol': 'admin'},
-              );
-            } catch (adminUpdateError) {
-              // ignorar error de actualización de admin
-            }
-          }
-        }
-      } else if (e.code == 404) {
+      if (e.code == 404) {
         throw Exception(
           'La colección de usuarios no existe en Appwrite. Por favor, verifica el ID de la colección.',
         );
-      } else {
-        if (esAdmin) {
-          try {
-            await AppwriteService.tablesDB.updateRow(
-              databaseId: AppwriteConfig.databaseId,
-              tableId: AppwriteConfig.usuariosCollectionId,
-              rowId: user.$id,
-              data: {'email': email, 'nombre': name, 'rol': 'admin'},
-            );
-          } catch (updateError) {
-            // ignorar error de actualización
-          }
-        }
       }
+      // 409 (ya existe) u otro: devolvemos el usuario local igualmente.
     } catch (e) {
       // ignorar errores inesperados al crear usuario
     }

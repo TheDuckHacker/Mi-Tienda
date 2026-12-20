@@ -1,18 +1,32 @@
 import 'dart:typed_data';
 import 'package:appwrite/appwrite.dart';
 import 'appwrite_service.dart';
+import 'negocio_contexto.dart';
 import '../../config/appwrite_config.dart';
 import '../../config/models/producto.dart';
 
 class AppwriteProductosService {
+  /// Todos pueden ver el catálogo, pero solo el dueño del negocio lo edita.
+  static List<String> _permisosDeProducto() {
+    final dueno = NegocioContexto.duenoIdRequerido;
+    return [
+      Permission.read(Role.any()),
+      Permission.update(Role.user(dueno)),
+      Permission.delete(Role.user(dueno)),
+    ];
+  }
+
   static Future<List<Producto>> cargarProductos() async {
     try {
-      final response = await AppwriteService.tablesDB.listRows(
-        databaseId: AppwriteConfig.databaseId,
+      final negocio = NegocioContexto.actual;
+      if (negocio == null) return [];
+
+      final filas = await AppwriteService.listarTodasLasFilas(
         tableId: AppwriteConfig.productosCollectionId,
+        queries: [Query.equal('negocioId', negocio.id)],
       );
 
-      return response.rows.map((doc) {
+      return filas.map((doc) {
         final data = Map<String, dynamic>.from(doc.data);
         data['id'] = doc.$id;
         return Producto.fromJson(data);
@@ -49,16 +63,14 @@ class AppwriteProductosService {
       final productoConImagen = producto.copyWith(imagen: imagenUrl);
       final productoJson = productoConImagen.toJson();
       productoJson.remove('id');
+      productoJson['negocioId'] = NegocioContexto.idRequerido;
 
       await AppwriteService.tablesDB.createRow(
         databaseId: AppwriteConfig.databaseId,
         tableId: AppwriteConfig.productosCollectionId,
         rowId: ID.unique(),
         data: productoJson,
-        permissions: [
-          Permission.read(Role.any()),
-          Permission.write(Role.users()),
-        ],
+        permissions: _permisosDeProducto(),
       );
 
       return productoConImagen;
@@ -140,10 +152,7 @@ class AppwriteProductosService {
         bucketId: AppwriteConfig.storageBucketId,
         fileId: ID.unique(),
         file: InputFile.fromBytes(bytes: bytes, filename: nombreArchivo),
-        permissions: [
-          Permission.read(Role.any()),
-          Permission.write(Role.users()),
-        ],
+        permissions: _permisosDeProducto(),
       );
 
       return _obtenerUrlImagen(response.$id);

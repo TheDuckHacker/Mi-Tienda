@@ -5,6 +5,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../config/theme.dart';
 import '../../../config/models/pedido.dart';
+import '../../../provides/auth_provider.dart';
 import '../../../infrastructure/services/appwrite_service.dart';
 import '../../../infrastructure/services/appwrite_pedidos_service.dart';
 
@@ -819,7 +820,9 @@ class _AdminEstadisticasScreenState
       final extracto = StringBuffer();
       extracto.writeln('═══════════════════════════════════════');
       extracto.writeln('     EXTRACTO DE ESTADÍSTICAS');
-      extracto.writeln('     Mi Tienda - La Tienda El Jichi');
+      extracto.writeln(
+        '     ${ref.read(authProvider)?.negocio?.nombre ?? 'Mi Tienda'}',
+      );
       extracto.writeln('═══════════════════════════════════════');
       extracto.writeln('');
       extracto.writeln('Fecha de Generación: $fecha');

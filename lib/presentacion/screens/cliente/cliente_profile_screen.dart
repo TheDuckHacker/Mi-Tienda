@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../config/theme.dart';
 import '../../../provides/auth_provider.dart';
 import '../login_screen.dart';
+import '../onboarding_negocio_screen.dart';
 import 'cliente_pedidos_screen.dart';
 
 class ClienteProfileScreen extends ConsumerWidget {
@@ -125,6 +126,24 @@ class ClienteProfileScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 24),
 
+                if (usuario?.negocio != null && usuario?.esAdmin != true) ...[
+                  _buildOptionCard(
+                    context,
+                    icon: Icons.storefront_outlined,
+                    title: usuario!.negocio!.nombre,
+                    subtitle: 'Cambiar de tienda',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              const OnboardingNegocioScreen(esCambio: true),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                ],
 
                 if (usuario?.esCliente == true || usuario?.esAdmin == true) ...[
                   _buildOptionCard(

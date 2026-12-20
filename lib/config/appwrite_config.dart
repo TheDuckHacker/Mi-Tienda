@@ -39,12 +39,9 @@ class AppwriteConfig {
     defaultValue: 'sesiones',
   );
 
-  // Email del administrador. Bootstrap temporal hasta migrar a roles
-  // multi-tenant. El usuario que inicie sesión con este email es
-  // promovido a rol "admin" automáticamente.
-  static const String adminEmail = String.fromEnvironment(
-    'ADMIN_EMAIL',
-    defaultValue: 'admin@jichi.com',
+  static const String negociosCollectionId = String.fromEnvironment(
+    'APPWRITE_NEGOCIOS_COLLECTION_ID',
+    defaultValue: 'negocios',
   );
 
   static bool get isConfigured =>

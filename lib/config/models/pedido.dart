@@ -16,6 +16,7 @@ class Pedido {
   final String? clienteNombre;
   final String? clienteTelefono;
   final String? clienteId;
+  final String? negocioId;
   final bool pagoConfirmado;
   final DateTime? fechaConfirmacionPago;
   final bool pagoVerificadoPorAdmin;
@@ -33,6 +34,7 @@ class Pedido {
     this.clienteNombre,
     this.clienteTelefono,
     this.clienteId,
+    this.negocioId,
     this.pagoConfirmado = false,
     this.fechaConfirmacionPago,
     this.pagoVerificadoPorAdmin = false,
@@ -58,6 +60,7 @@ class Pedido {
     String? clienteNombre,
     String? clienteTelefono,
     String? clienteId,
+    String? negocioId,
     bool? pagoConfirmado,
     DateTime? fechaConfirmacionPago,
     bool? pagoVerificadoPorAdmin,
@@ -75,6 +78,7 @@ class Pedido {
       clienteNombre: clienteNombre ?? this.clienteNombre,
       clienteTelefono: clienteTelefono ?? this.clienteTelefono,
       clienteId: clienteId ?? this.clienteId,
+      negocioId: negocioId ?? this.negocioId,
       pagoConfirmado: pagoConfirmado ?? this.pagoConfirmado,
       fechaConfirmacionPago:
           fechaConfirmacionPago ?? this.fechaConfirmacionPago,
@@ -101,6 +105,9 @@ class Pedido {
       'pagoVerificadoPorAdmin': pagoVerificadoPorAdmin,
     };
 
+    if (negocioId != null) {
+      json['negocioId'] = negocioId!;
+    }
     if (fechaConfirmacionPago != null) {
       json['fechaConfirmacionPago'] = fechaConfirmacionPago!.toIso8601String();
     }
@@ -189,6 +196,7 @@ class Pedido {
       clienteNombre: json['clienteNombre'] as String?,
       clienteTelefono: json['clienteTelefono'] as String?,
       clienteId: json['usuarioId'] as String? ?? json['clienteId'] as String?,
+      negocioId: json['negocioId'] as String?,
       pagoConfirmado: (json['pagoConfirmado'] as bool?) ?? false,
       fechaConfirmacionPago: json['fechaConfirmacionPago'] != null
           ? (() {

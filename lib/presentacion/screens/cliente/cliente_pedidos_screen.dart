@@ -702,10 +702,7 @@ class _ClientePedidosScreenState extends ConsumerState<ClientePedidosScreen>
     );
 
     try {
-      await AppwritePedidosService.actualizarEstadoPedido(
-        pedido.id,
-        EstadoPedido.cancelado,
-      );
+      await AppwritePedidosService.cancelarPedido(pedido.id);
 
       if (context.mounted) {
         Navigator.pop(context); // Cerrar indicador de carga

@@ -1,61 +1,96 @@
 import 'package:appwrite/appwrite.dart';
+import 'package:dio/dio.dart';
 import 'appwrite_service.dart';
+import 'negocio_contexto.dart';
 import '../../config/appwrite_config.dart';
 import '../../config/models/pedido.dart';
+import '../../config/server_config.dart';
 
 class AppwritePedidosService {
-  static const _camposClienteOpcionales = [
-    'clienteNombre',
-    'clienteTelefono',
-    'fechaLimiteRecogida',
-  ];
+  static final Dio _dio = Dio();
 
-  static Future<Pedido> crearPedido(Pedido pedido) async {
-    final pedidoJson = pedido.toJson();
-    pedidoJson.remove('id');
-
+  /// Llama al servidor autenticándose con un JWT de la sesión de Appwrite.
+  /// El servidor valida la sesión, aplica las reglas y crea/modifica el
+  /// pedido con permisos que solo permiten verlo al cliente y al dueño de
+  /// la tienda.
+  static Future<Pedido> _llamarServidor(
+    String ruta,
+    String accion, {
+    Map<String, dynamic> cuerpo = const {},
+  }) async {
     try {
-      return await _crearPedidoInterno(pedidoJson);
-    } on AppwriteException catch (e) {
-      final message = e.message ?? '';
-      final esAtributoFaltante =
-          message.contains('Unknown attribute') &&
-          _camposClienteOpcionales.any(message.contains);
+      final jwt = await AppwriteService.account.createJWT();
 
-      if (esAtributoFaltante) {
-        for (final campo in _camposClienteOpcionales) {
-          pedidoJson.remove(campo);
-        }
-        try {
-          return await _crearPedidoInterno(pedidoJson);
-        } on AppwriteException catch (e2) {
-          throw Exception('Error creando pedido: ${e2.message}');
-        }
+      final response = await _dio.post(
+        '${ServerConfig.baseUrl}/api/pedidos$ruta',
+        data: cuerpo,
+        options: Options(
+          headers: {'Authorization': 'Bearer ${jwt.jwt}'},
+          validateStatus: (status) => status != null && status < 600,
+          // El plan gratuito de Render tarda ~50 s en despertar.
+          receiveTimeout: const Duration(seconds: 90),
+          sendTimeout: const Duration(seconds: 30),
+        ),
+      );
+
+      final data = response.data;
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300 &&
+          data is Map &&
+          data['pedido'] is Map) {
+        return Pedido.fromJson(Map<String, dynamic>.from(data['pedido'] as Map));
       }
 
-      throw Exception('Error creando pedido: ${e.message}');
-    } catch (e) {
-      throw Exception('Error creando pedido: $e');
+      final mensaje = data is Map && data['error'] != null
+          ? data['error'].toString()
+          : 'Error del servidor (${response.statusCode})';
+      throw Exception(mensaje);
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout) {
+        throw Exception(
+          'Error $accion: el servidor está tardando en responder. Intenta de nuevo en un momento.',
+        );
+      }
+      throw Exception(
+        'Error $accion: no se pudo conectar con el servidor. Revisa tu conexión.',
+      );
+    } on AppwriteException catch (e) {
+      throw Exception('Error $accion: ${e.message}');
     }
   }
 
-  static Future<Pedido> _crearPedidoInterno(
-    Map<String, dynamic> pedidoJson,
-  ) async {
-    final response = await AppwriteService.tablesDB.createRow(
-      databaseId: AppwriteConfig.databaseId,
-      tableId: AppwriteConfig.pedidosCollectionId,
-      rowId: ID.unique(),
-      data: pedidoJson,
-      permissions: [
-        Permission.read(Role.any()),
-        Permission.write(Role.users()),
-      ],
-    );
+  /// Crea el pedido en el servidor. La app solo envía qué productos y
+  /// cuántos: precios, total, estado y fechas los define el servidor.
+  static Future<Pedido> crearPedido(Pedido pedido) async {
+    try {
+      return await _llamarServidor(
+        '',
+        'creando pedido',
+        cuerpo: {
+          'negocioId': NegocioContexto.idRequerido,
+          'metodoPago': pedido.metodoPago.name,
+          'clienteNombre': pedido.clienteNombre,
+          'clienteTelefono': pedido.clienteTelefono,
+          'items': pedido.items
+              .map(
+                (item) => {
+                  'productoId': item.producto.id,
+                  'cantidad': item.cantidad,
+                },
+              )
+              .toList(),
+        },
+      );
+    } catch (e) {
+      throw Exception(e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
 
-    final data = Map<String, dynamic>.from(response.data);
-    data['id'] = response.$id;
-    return Pedido.fromJson(data);
+  /// El cliente cancela su propio pedido (solo si sigue reservado).
+  static Future<Pedido> cancelarPedido(String pedidoId) {
+    return _llamarServidor('/$pedidoId/cancelar', 'cancelando pedido');
   }
 
   static Future<List<Pedido>> obtenerPedidos({int maxReintentos = 3}) async {
@@ -63,13 +98,15 @@ class AppwritePedidosService {
 
     while (intentos < maxReintentos) {
       try {
-        final response = await AppwriteService.tablesDB.listRows(
-          databaseId: AppwriteConfig.databaseId,
+        final filas = await AppwriteService.listarTodasLasFilas(
           tableId: AppwriteConfig.pedidosCollectionId,
-          queries: [Query.orderDesc('fechaCreacion')],
+          queries: [
+            Query.equal('negocioId', NegocioContexto.idRequerido),
+            Query.orderDesc('fechaCreacion'),
+          ],
         );
 
-        return response.rows.map((doc) {
+        return filas.map((doc) {
           final data = Map<String, dynamic>.from(doc.data);
           data['id'] = doc.$id;
           return Pedido.fromJson(data);
@@ -212,71 +249,15 @@ class AppwritePedidosService {
     }
   }
 
-  static Future<Pedido> confirmarPago(String pedidoId) async {
-    try {
-      if (pedidoId.isEmpty) {
-        throw Exception(
-          'El ID del pedido está vacío. No se puede confirmar el pago.',
-        );
-      }
-
-      final pedido = await obtenerPedidoPorId(pedidoId);
-      if (pedido.estado == EstadoPedido.completado) {
-        throw Exception(
-          'Este pedido ya fue completado. No se puede confirmar el pago nuevamente.',
-        );
-      }
-
-      if (pedido.estado == EstadoPedido.cancelado) {
-        throw Exception(
-          'Este pedido fue cancelado. No se puede confirmar el pago.',
-        );
-      }
-
-      final pedidoActualizado = pedido.copyWith(
-        pagoConfirmado: true,
-        fechaConfirmacionPago: DateTime.now(),
+  /// El cliente avisa que ya pagó por QR. El servidor valida que el
+  /// pedido sea suyo y que siga reservado.
+  static Future<Pedido> confirmarPago(String pedidoId) {
+    if (pedidoId.isEmpty) {
+      throw Exception(
+        'El ID del pedido está vacío. No se puede confirmar el pago.',
       );
-
-      final data = {
-        'pagoConfirmado': true,
-        'fechaConfirmacionPago': DateTime.now().toIso8601String(),
-      };
-
-      await AppwriteService.tablesDB.updateRow(
-        databaseId: AppwriteConfig.databaseId,
-        tableId: AppwriteConfig.pedidosCollectionId,
-        rowId: pedidoId,
-        data: data,
-      );
-
-      return pedidoActualizado;
-    } on AppwriteException catch (e) {
-      if (e.code == 404 || e.message?.contains('could not be found') == true) {
-        throw Exception(
-          'El pedido con ID "$pedidoId" no existe en la base de datos. '
-          'Puede que haya sido eliminado o nunca se haya creado correctamente.',
-        );
-      }
-      if (e.message?.contains('Unknown attribute') == true ||
-          e.message?.contains('pagoConfirmado') == true) {
-        throw Exception(
-          'Los campos de confirmación de pago no están configurados en Appwrite. '
-          'Por favor, agrega los atributos "pagoConfirmado" (Boolean) y '
-          '"fechaConfirmacionPago" (String) en la colección de pedidos. '
-          'Revisa el archivo SOLUCION_ERROR_PAGO_CONFIRMADO.md para instrucciones detalladas.',
-        );
-      }
-      throw Exception('Error confirmando pago: ${e.message}');
-    } catch (e) {
-      if (e.toString().contains('no existe') ||
-          e.toString().contains('eliminado') ||
-          e.toString().contains('cancelado') ||
-          e.toString().contains('completado')) {
-        rethrow;
-      }
-      throw Exception('Error confirmando pago: $e');
     }
+    return _llamarServidor('/$pedidoId/confirmar-pago', 'confirmando pago');
   }
 
   static Future<Pedido> verificarPagoAdmin(

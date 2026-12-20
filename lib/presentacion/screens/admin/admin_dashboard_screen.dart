@@ -10,6 +10,7 @@ import 'admin_pedidos_screen.dart';
 import 'admin_estadisticas_screen.dart';
 import 'admin_usuarios_screen.dart';
 import 'admin_qr_config_screen.dart';
+import '../../../widgets/codigo_negocio_tarjeta.dart';
 import '../login_screen.dart';
 
 class AdminDashboardScreen extends ConsumerStatefulWidget {
@@ -147,7 +148,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Bienvenido, Administrador',
+                                        usuario?.negocio?.nombre ??
+                                            'Bienvenido, Administrador',
                                         style: TextStyle(
                                           color: Colors.white,
                                           fontSize: isWeb ? 28 : 20,
@@ -209,6 +211,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                             ),
                           ),
                         ),
+                        if (usuario?.negocio != null) ...[
+                          const SizedBox(height: 16),
+                          CodigoNegocioTarjeta(negocio: usuario!.negocio!),
+                        ],
                         const SizedBox(height: 24),
 
                         Text(

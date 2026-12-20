@@ -2,9 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'config/theme.dart';
-import 'presentacion/screens/homescreen.dart';
 import 'presentacion/screens/login_screen.dart';
-import 'presentacion/screens/admin/admin_dashboard_screen.dart';
+import 'presentacion/screens/destino_inicial.dart';
 import 'presentacion/screens/splash_screen.dart';
 import 'provides/auth_provider.dart';
 import 'infrastructure/services/appwrite_service.dart';
@@ -81,10 +80,6 @@ class _AuthWrapperState extends ConsumerState<AuthWrapper> {
       return const LoginScreen();
     }
 
-    if (usuario.esAdmin) {
-      return const AdminDashboardScreen();
-    } else {
-      return const HomeScreen();
-    }
+    return pantallaInicialPara(usuario);
   }
 }

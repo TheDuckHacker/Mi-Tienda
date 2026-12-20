@@ -3,8 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/theme.dart';
 import '../../provides/auth_provider.dart';
-import 'homescreen.dart';
-import 'admin/admin_dashboard_screen.dart';
+import 'destino_inicial.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -43,19 +42,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       );
 
       if (mounted) {
-        if (usuario.esAdmin) {
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (_) => const AdminDashboardScreen()),
-            (route) => false,
-          );
-        } else {
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (_) => const HomeScreen()),
-            (route) => false,
-          );
-        }
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => pantallaInicialPara(usuario)),
+          (route) => false,
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -65,22 +56,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             mensajeError.contains('user-not-found') ||
             mensajeError.contains('Usuario no encontrado') ||
             mensajeError.contains('no encontrado')) {
-          if (_emailController.text.trim().toLowerCase() == 'admin@jichi.com') {
-            mensajeError =
-                'El usuario admin@jichi.com no existe.\n\nPor favor, regístrate primero:\n1. Cambia a la pestaña "Registrarse"\n2. Ingresa admin@jichi.com y una contraseña\n3. Serás creado como administrador automáticamente';
-          } else {
-            mensajeError =
-                'Este email no está registrado.\nPor favor, regístrate primero.';
-          }
+          mensajeError =
+              'Este email no está registrado.\nPor favor, regístrate primero.';
         } else if (mensajeError.contains('contraseña incorrecta') ||
             mensajeError.contains('wrong-password') ||
             mensajeError.contains('Contraseña incorrecta')) {
-          if (_emailController.text.trim().toLowerCase() == 'admin@jichi.com') {
-            mensajeError =
-                'Contraseña incorrecta para admin@jichi.com.\n\nSi no recuerdas la contraseña:\n1. Elimina el usuario en Appwrite Console\n2. Regístrate de nuevo con una contraseña nueva';
-          } else {
-            mensajeError = 'Contraseña incorrecta.\nIntenta de nuevo.';
-          }
+          mensajeError = 'Contraseña incorrecta.\nIntenta de nuevo.';
         } else if (mensajeError.contains('email inválido') ||
             mensajeError.contains('invalid-email')) {
           mensajeError = 'Email inválido.\nVerifica el formato.';
@@ -92,13 +73,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         } else if (mensajeError.contains('Credenciales inválidas') ||
             mensajeError.contains('Email o contraseña incorrectos') ||
             mensajeError.contains('invalid credentials')) {
-          if (_emailController.text.trim().toLowerCase() == 'admin@jichi.com') {
-            mensajeError =
-                'El usuario admin@jichi.com no existe o la contraseña es incorrecta.\n\nSi es la primera vez:\n1. Cambia a la pestaña "Registrarse"\n2. Ingresa admin@jichi.com y una contraseña\n\nSi ya te registraste:\n1. Verifica que la contraseña sea correcta';
-          } else {
-            mensajeError =
-                'Email o contraseña incorrectos.\n\nVerifica tus credenciales o regístrate si es la primera vez.';
-          }
+          mensajeError =
+              'Email o contraseña incorrectos.\n\nVerifica tus credenciales o regístrate si es la primera vez.';
         } else if (mensajeError.contains('auth credential') ||
             mensajeError.contains('incorrect, malformed') ||
             mensajeError.contains('has expired')) {
@@ -150,19 +126,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       );
 
       if (mounted) {
-        if (usuario.esAdmin) {
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (_) => const AdminDashboardScreen()),
-            (route) => false,
-          );
-        } else {
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (_) => const HomeScreen()),
-            (route) => false,
-          );
-        }
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => pantallaInicialPara(usuario)),
+          (route) => false,
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -214,7 +182,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         if (usuario != null) {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (_) => const HomeScreen()),
+            MaterialPageRoute(builder: (_) => pantallaInicialPara(usuario)),
           );
         } else {
           if (mounted) {

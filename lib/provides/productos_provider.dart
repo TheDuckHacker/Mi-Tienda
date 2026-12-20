@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../config/models/producto.dart';
 import '../infrastructure/services/gemini_service.dart';
 import '../infrastructure/services/appwrite_productos_service.dart';
+import 'auth_provider.dart';
 
 part 'productos_provider.g.dart';
 
@@ -10,6 +11,8 @@ part 'productos_provider.g.dart';
 class Productos extends _$Productos {
   @override
   Future<List<Producto>> build() async {
+    // El catálogo depende del negocio: se recarga al cambiar de tienda.
+    ref.watch(authProvider);
     try {
       final productos = await AppwriteProductosService.cargarProductos();
       return productos;

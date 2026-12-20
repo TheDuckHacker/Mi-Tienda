@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../infrastructure/services/negocio_contexto.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../config/theme.dart';
@@ -241,9 +242,9 @@ class _FacturaScreenState extends State<FacturaScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        'Mi Tienda',
-                        style: TextStyle(
+                      Text(
+                        NegocioContexto.actual?.nombre ?? 'Mi Tienda',
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 24,
                           fontWeight: FontWeight.w700,

@@ -1,3 +1,4 @@
+import 'package:appwrite/appwrite.dart' show Query;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -5,6 +6,7 @@ import '../../../config/theme.dart';
 import '../../../config/models/usuario.dart';
 import '../../../config/models/sesion_usuario.dart';
 import '../../../infrastructure/services/appwrite_service.dart';
+import '../../../infrastructure/services/negocio_contexto.dart';
 import '../../../config/appwrite_config.dart';
 import '../../../infrastructure/services/appwrite_sesiones_service.dart';
 
@@ -50,12 +52,13 @@ class _AdminUsuariosScreenState extends ConsumerState<AdminUsuariosScreen> {
 
   Future<List<Usuario>> _cargarUsuarios() async {
     try {
-      final response = await AppwriteService.tablesDB.listRows(
-        databaseId: AppwriteConfig.databaseId,
+      // Solo los usuarios de este negocio (el dueño y sus clientes).
+      final filas = await AppwriteService.listarTodasLasFilas(
         tableId: AppwriteConfig.usuariosCollectionId,
+        queries: [Query.equal('negocioId', NegocioContexto.idRequerido)],
       );
 
-      return response.rows
+      return filas
           .map((doc) {
             final data = Map<String, dynamic>.from(doc.data);
             data['id'] = doc.$id;

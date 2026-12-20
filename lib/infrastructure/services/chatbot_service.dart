@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import '../../config/server_config.dart';
+import 'negocio_contexto.dart';
 
 class ChatbotService {
   final Dio _dio = Dio();
@@ -38,7 +39,11 @@ class ChatbotService {
 
       final response = await _dio.post(
         ServerConfig.chatbotUrl,
-        data: {'mensaje': mensaje, 'historial': historialFormateado},
+        data: {
+          'mensaje': mensaje,
+          'historial': historialFormateado,
+          'negocioId': NegocioContexto.actual?.id,
+        },
         options: Options(
           headers: {'Content-Type': 'application/json'},
           validateStatus: (status) => status! < 600,
