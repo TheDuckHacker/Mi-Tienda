@@ -6,32 +6,32 @@ class AppwriteConfig {
 
   static const String projectId = String.fromEnvironment(
     'APPWRITE_PROJECT_ID',
-    defaultValue: '6929b57900295f4dee43',
+    defaultValue: '6b285e190003a380b67a',
   );
 
   static const String databaseId = String.fromEnvironment(
     'APPWRITE_DATABASE_ID',
-    defaultValue: '6929b7bb002d30d165c6',
+    defaultValue: 'tienda',
   );
 
   static const String storageBucketId = String.fromEnvironment(
     'APPWRITE_STORAGE_BUCKET_ID',
-    defaultValue: '6929cb0a0003e85954ee',
+    defaultValue: 'imagenes',
   );
 
   static const String usuariosCollectionId = String.fromEnvironment(
     'APPWRITE_USUARIOS_COLLECTION_ID',
-    defaultValue: '692f301e48db6e88ae23',
+    defaultValue: 'usuarios',
   );
 
   static const String productosCollectionId = String.fromEnvironment(
     'APPWRITE_PRODUCTOS_COLLECTION_ID',
-    defaultValue: '692f3025f1db0296857b',
+    defaultValue: 'productos',
   );
 
   static const String pedidosCollectionId = String.fromEnvironment(
     'APPWRITE_PEDIDOS_COLLECTION_ID',
-    defaultValue: '692f302fc0775e183b7f',
+    defaultValue: 'pedidos',
   );
 
   static const String sesionesCollectionId = String.fromEnvironment(

@@ -2,13 +2,18 @@ const axios = require('axios');
 
 // Configuración de Appwrite compartida por todo el servidor.
 const ENDPOINT = process.env.APPWRITE_ENDPOINT || 'https://nyc.cloud.appwrite.io/v1';
-const PROJECT_ID = '6929b57900295f4dee43';
-const DATABASE_ID = '6929b7bb002d30d165c6';
+// Proyecto nuevo de Appwrite. Para volver al anterior, define las variables
+// APPWRITE_PROJECT_ID, APPWRITE_DATABASE_ID, APPWRITE_BUCKET_ID y los IDs de
+// tablas (ver abajo) con los valores viejos.
+const PROJECT_ID = process.env.APPWRITE_PROJECT_ID || '6b285e190003a380b67a';
+const DATABASE_ID = process.env.APPWRITE_DATABASE_ID || 'tienda';
+const BUCKET_ID = process.env.APPWRITE_BUCKET_ID || 'imagenes';
 
 const TABLAS = {
-  productos: '692f3025f1db0296857b',
-  pedidos: '692f302fc0775e183b7f',
-  usuarios: '692f301e48db6e88ae23',
+  productos: process.env.APPWRITE_PRODUCTOS_COLLECTION_ID || 'productos',
+  pedidos: process.env.APPWRITE_PEDIDOS_COLLECTION_ID || 'pedidos',
+  usuarios: process.env.APPWRITE_USUARIOS_COLLECTION_ID || 'usuarios',
+  sesiones: process.env.APPWRITE_SESIONES_COLLECTION_ID || 'sesiones',
   negocios: process.env.APPWRITE_NEGOCIOS_COLLECTION_ID || 'negocios',
   // Tablas del ERP: solo el servidor las toca (con la API key).
   clientes: 'erp_clientes',
@@ -135,6 +140,7 @@ async function usuarioDesdeJwt(jwt) {
 module.exports = {
   ENDPOINT,
   PROJECT_ID,
+  BUCKET_ID,
   DATABASE_ID,
   TABLAS,
   API_KEY,

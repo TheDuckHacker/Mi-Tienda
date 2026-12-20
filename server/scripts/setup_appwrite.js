@@ -22,7 +22,7 @@
  *                     para crear pedidos.
  */
 const axios = require('axios');
-const { ENDPOINT, PROJECT_ID, DATABASE_ID, TABLAS, API_KEY, headersAdmin, listarFilas, obtenerFila, crearFila, actualizarFila } = require('../appwrite');
+const { ENDPOINT, PROJECT_ID, DATABASE_ID, BUCKET_ID, TABLAS, API_KEY, headersAdmin, listarFilas, obtenerFila, crearFila, actualizarFila } = require('../appwrite');
 
 const SOLO_VER = process.argv.includes('--ver');
 const BLOQUEAR_PEDIDOS = process.argv.includes('--bloquear-pedidos');
@@ -43,13 +43,37 @@ const ESQUEMA = [
     columnas: [s('nombre', 100, true), s('codigo', 12, true), s('duenoId', 36, true), s('fechaCreacion', 40), i('ultimaVenta')],
     indices: [{ cols: ['codigo'], tipo: 'unique' }, { cols: ['duenoId'] }],
   },
+  // Tablas base de la app. En un proyecto nuevo se crean completas; en uno que
+  // ya las tiene solo se completan las columnas e índices que falten.
   {
-    id: TABLAS.productos, nombre: 'productos',
-    columnas: [NEGOCIO_ID, i('stockMinimo'), s('codigoBarras', 64), f('precioMayor'), i('cantidadMayor')],
+    id: TABLAS.productos, nombre: 'productos', nueva: true, permisos: ['create("users")'], rowSecurity: true,
+    columnas: [
+      NEGOCIO_ID, s('nombre', 150, true), s('descripcion', 1000), f('precio'), s('imagen', 500), s('categoria', 100),
+      i('stock'), s('unidad', 30), i('stockMinimo'), s('codigoBarras', 64), f('precioMayor'), i('cantidadMayor'),
+    ],
     indices: [{ cols: ['negocioId'] }, { cols: ['codigoBarras'] }],
   },
-  { id: TABLAS.pedidos, nombre: 'pedidos', columnas: [NEGOCIO_ID], indices: [{ cols: ['negocioId'] }] },
-  { id: TABLAS.usuarios, nombre: 'usuarios', columnas: [NEGOCIO_ID], indices: [{ cols: ['negocioId'] }] },
+  {
+    // Los pedidos solo los crea el servidor (con la API key); cada fila lleva sus permisos.
+    id: TABLAS.pedidos, nombre: 'pedidos', nueva: true, permisos: [], rowSecurity: true,
+    columnas: [
+      NEGOCIO_ID, s('items', 100000), f('total'), s('metodoPago', 20), s('estado', 20), s('fechaCreacion', 40),
+      s('fechaLimiteRecogida', 40), s('clienteNombre', 100), s('clienteTelefono', 30), s('usuarioId', 36),
+      b('pagoConfirmado', false), s('fechaConfirmacionPago', 40), b('pagoVerificadoPorAdmin', false),
+      s('fechaVerificacionAdmin', 40), s('observacionesPago', 500),
+    ],
+    indices: [{ cols: ['negocioId'] }, { cols: ['usuarioId'] }],
+  },
+  {
+    id: TABLAS.usuarios, nombre: 'usuarios', nueva: true, permisos: ['create("users")'], rowSecurity: true,
+    columnas: [NEGOCIO_ID, s('email', 150), s('nombre', 100), s('rol', 20), s('fechaCreacion', 40)],
+    indices: [{ cols: ['negocioId'] }],
+  },
+  {
+    id: TABLAS.sesiones, nombre: 'sesiones', nueva: true, permisos: ['create("users")'], rowSecurity: true,
+    columnas: [s('usuarioId', 36, true), s('fechaInicio', 40), s('fechaFin', 40), s('tipoSesion', 20), b('activa', true)],
+    indices: [{ cols: ['usuarioId'] }],
+  },
 
   {
     id: TABLAS.clientes, nombre: 'ERP clientes', nueva: true,
@@ -190,6 +214,38 @@ async function esperarColumnas(tabla) {
   throw new Error(`Las columnas de ${tabla} tardaron demasiado en estar listas. Vuelve a ejecutar el script.`);
 }
 
+// Proyecto nuevo: la base de datos y el bucket de imágenes deben existir antes que las tablas.
+async function prepararBaseYBucket() {
+  const raiz = ENDPOINT;
+  const existe = async (url) => {
+    try {
+      await llamar('get', url);
+      return true;
+    } catch (e) {
+      if (e.response?.status === 404) return false;
+      throw e;
+    }
+  };
+  if (!(await existe(`${raiz}/tablesdb/${DATABASE_ID}`))) {
+    log(`  + creando base de datos "${DATABASE_ID}"`);
+    if (!SOLO_VER) await llamar('post', `${raiz}/tablesdb`, { databaseId: DATABASE_ID, name: 'La Tienda' });
+  }
+  if (!(await existe(`${raiz}/storage/buckets/${BUCKET_ID}`))) {
+    log(`  + creando bucket de imágenes "${BUCKET_ID}"`);
+    if (!SOLO_VER) {
+      await llamar('post', `${raiz}/storage/buckets`, {
+        bucketId: BUCKET_ID,
+        name: 'Imágenes',
+        permissions: ['create("users")'],
+        fileSecurity: true,
+        enabled: true,
+        maximumFileSize: 10000000,
+        allowedFileExtensions: ['jpg', 'jpeg', 'png', 'webp'],
+      });
+    }
+  }
+}
+
 async function prepararTabla(t) {
   const existente = await existeTabla(t.id);
 
@@ -239,6 +295,7 @@ async function prepararTabla(t) {
 // Antes el costo se guardaba en la fila pública del producto, que cualquier
 // cliente puede leer. Lo copia a la tabla privada y lo borra de la pública.
 async function migrarCostos() {
+  if (!(await existeTabla(TABLAS.productos))) return log('  = productos todavía no existe (nada que migrar)');
   const columnas = (await columnasActuales(TABLAS.productos)).map((c) => c.key);
   if (!columnas.includes('costo')) return log('  = productos ya no tiene columna pública de costo');
 
@@ -291,6 +348,8 @@ async function bloquearPedidos() {
 
   let todoBien = true;
   try {
+    log('• base de datos y bucket de imágenes');
+    await prepararBaseYBucket();
     for (const t of ESQUEMA) {
       log(`• ${t.nombre}`);
       todoBien = (await prepararTabla(t)) && todoBien;
